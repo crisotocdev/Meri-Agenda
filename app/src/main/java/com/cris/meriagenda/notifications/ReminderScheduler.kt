@@ -8,6 +8,7 @@ import android.os.Build
 import com.cris.meriagenda.data.model.Task
 import java.time.LocalDateTime
 import java.time.ZoneId
+import android.util.Log
 
 object ReminderScheduler {
 
@@ -15,6 +16,13 @@ object ReminderScheduler {
         context: Context,
         task: Task
     ) {
+
+        Log.d(
+            "MeriAlarm",
+            "Procesando tarea ID: ${task.id} | " +
+                    "Fecha: ${task.dueDate} | " +
+                    "Hora: ${task.dueTime}"
+        )
 
         if (task.id == 0L) {
             return
@@ -70,6 +78,12 @@ object ReminderScheduler {
             Build.VERSION_CODES.S &&
             !alarmManager.canScheduleExactAlarms()
         ) {
+
+            Log.e(
+                "MeriAlarm",
+                "No existe permiso para alarmas exactas"
+            )
+
             return
         }
 
@@ -104,6 +118,12 @@ object ReminderScheduler {
                     pendingIntent
                 )
         }
+
+        Log.d(
+            "MeriAlarm",
+            "Alarma programada correctamente: " +
+                    "ID=${task.id} | Fecha=$taskDateTime"
+        )
     }
 
     fun cancelReminder(
