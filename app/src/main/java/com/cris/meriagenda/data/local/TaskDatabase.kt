@@ -6,10 +6,12 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.cris.meriagenda.data.model.Task
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [Task::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(TaskConverters::class)
@@ -18,6 +20,17 @@ abstract class TaskDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
 
     companion object {
+
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+
+            override fun migrate(db: SupportSQLiteDatabase) {
+
+                db.execSQL(
+                    "ALTER TABLE tasks ADD COLUMN recurrence " +
+                            "TEXT NOT NULL DEFAULT 'NINGUNA'"
+                )
+            }
+        }
 
         @Volatile
         private var INSTANCE: TaskDatabase? = null
@@ -33,7 +46,8 @@ abstract class TaskDatabase : RoomDatabase() {
                         context.applicationContext,
                         TaskDatabase::class.java,
                         "meri_agenda_database"
-                    ).build()
+                    ).addMigrations(MIGRATION_1_2).build()
+
 
                 INSTANCE = instance
 

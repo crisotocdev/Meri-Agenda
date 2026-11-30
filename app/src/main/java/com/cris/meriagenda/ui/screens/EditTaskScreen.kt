@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.cris.meriagenda.data.model.Task
 import com.cris.meriagenda.data.model.TaskCategory
 import com.cris.meriagenda.data.model.TaskPriority
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -63,215 +65,274 @@ fun EditTaskScreen(
         mutableStateOf(task.dueTime)
     }
 
+    var recurrence by remember(task.id) {
+        mutableStateOf(task.recurrence)
+    }
+
     val dateFormatter =
         DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
     val timeFormatter =
         DateTimeFormatter.ofPattern("HH:mm")
 
+    // CONTENEDOR PRINCIPAL
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .imePadding()
             .padding(20.dp)
     ) {
 
-        TextButton(
-            onClick = onBack
+        // CONTENIDO DESPLAZABLE
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
         ) {
-            Text("← Volver")
-        }
-
-        Text(
-            text = "Editar tarea",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold
-        )
-
-        Text(
-            text = "Modifica lo que necesites 🌷",
-            style = MaterialTheme.typography.bodyLarge
-        )
-
-        Spacer(
-            modifier = Modifier.height(20.dp)
-        )
-
-        OutlinedTextField(
-            value = title,
-            onValueChange = {
-                title = it
-            },
-            modifier = Modifier.fillMaxWidth(),
-            label = {
-                Text("Título")
-            }
-        )
-
-        Spacer(
-            modifier = Modifier.height(22.dp)
-        )
-
-        Text(
-            text = "Categoría",
-            fontWeight = FontWeight.Bold
-        )
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-
-            FilterChip(
-                selected = category == TaskCategory.COLEGIO,
-                onClick = {
-                    category = TaskCategory.COLEGIO
-                },
-                label = {
-                    Text("🏫 Colegio")
-                }
-            )
-
-            FilterChip(
-                selected = category == TaskCategory.UNIVERSIDAD,
-                onClick = {
-                    category = TaskCategory.UNIVERSIDAD
-                },
-                label = {
-                    Text("🎓 Universidad")
-                }
-            )
-        }
-
-        Spacer(
-            modifier = Modifier.height(20.dp)
-        )
-
-        Text(
-            text = "Fecha",
-            fontWeight = FontWeight.Bold
-        )
-
-        OutlinedButton(
-            onClick = {
-
-                DatePickerDialog(
-                    context,
-                    { _, year, month, day ->
-
-                        dueDate = dueDate
-                            .withYear(year)
-                            .withMonth(month + 1)
-                            .withDayOfMonth(day)
-                    },
-                    dueDate.year,
-                    dueDate.monthValue - 1,
-                    dueDate.dayOfMonth
-                ).show()
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-
-            Text(
-                dueDate.format(dateFormatter)
-            )
-        }
-
-        Spacer(
-            modifier = Modifier.height(18.dp)
-        )
-
-        Text(
-            text = "Hora",
-            fontWeight = FontWeight.Bold
-        )
-
-        OutlinedButton(
-            onClick = {
-
-                val initialTime =
-                    dueTime ?: LocalTime.now()
-
-                TimePickerDialog(
-                    context,
-                    { _, hour, minute ->
-
-                        dueTime = LocalTime.of(
-                            hour,
-                            minute
-                        )
-                    },
-                    initialTime.hour,
-                    initialTime.minute,
-                    true
-                ).show()
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-
-            Text(
-                dueTime?.format(timeFormatter)
-                    ?: "Sin hora específica"
-            )
-        }
-
-        if (dueTime != null) {
 
             TextButton(
-                onClick = {
-                    dueTime = null
-                }
+                onClick = onBack
             ) {
-                Text("Quitar hora")
+                Text("← Volver")
             }
-        }
 
-        Spacer(
-            modifier = Modifier.height(18.dp)
-        )
+            Text(
+                text = "Editar tarea",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold
+            )
 
-        Text(
-            text = "Prioridad",
-            fontWeight = FontWeight.Bold
-        )
+            Text(
+                text = "Modifica lo que necesites 🌷",
+                style = MaterialTheme.typography.bodyLarge
+            )
 
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+            Spacer(Modifier.height(20.dp))
 
-            FilterChip(
-                selected = priority == TaskPriority.NORMAL,
-                onClick = {
-                    priority = TaskPriority.NORMAL
+            // TÍTULO
+
+            OutlinedTextField(
+                value = title,
+                onValueChange = {
+                    title = it
                 },
+                modifier = Modifier.fillMaxWidth(),
                 label = {
-                    Text("Normal")
+                    Text("Título")
                 }
             )
 
-            FilterChip(
-                selected = priority == TaskPriority.IMPORTANTE,
+            Spacer(Modifier.height(22.dp))
+
+            // CATEGORÍA
+
+            Text(
+                text = "Categoría",
+                fontWeight = FontWeight.Bold
+            )
+
+            Row(
+                horizontalArrangement =
+                    Arrangement.spacedBy(8.dp)
+            ) {
+
+                FilterChip(
+                    selected =
+                        category == TaskCategory.COLEGIO,
+
+                    onClick = {
+                        category = TaskCategory.COLEGIO
+                    },
+
+                    label = {
+                        Text("🏫 Colegio")
+                    }
+                )
+
+                FilterChip(
+                    selected =
+                        category == TaskCategory.UNIVERSIDAD,
+
+                    onClick = {
+                        category = TaskCategory.UNIVERSIDAD
+                    },
+
+                    label = {
+                        Text("🎓 Universidad")
+                    }
+                )
+            }
+
+            Spacer(Modifier.height(20.dp))
+
+            // FECHA
+
+            Text(
+                text = "Fecha",
+                fontWeight = FontWeight.Bold
+            )
+
+            OutlinedButton(
                 onClick = {
-                    priority = TaskPriority.IMPORTANTE
+
+                    DatePickerDialog(
+                        context,
+
+                        { _, year, month, day ->
+
+                            dueDate = LocalDate.of(
+                                year,
+                                month + 1,
+                                day
+                            )
+                        },
+
+                        dueDate.year,
+                        dueDate.monthValue - 1,
+                        dueDate.dayOfMonth
+
+                    ).show()
                 },
+
+                modifier = Modifier.fillMaxWidth()
+
+            ) {
+
+                Text(
+                    dueDate.format(dateFormatter)
+                )
+            }
+
+            Spacer(Modifier.height(18.dp))
+
+            // HORA
+
+            Text(
+                text = "Hora",
+                fontWeight = FontWeight.Bold
+            )
+
+            OutlinedButton(
+                onClick = {
+
+                    val initialTime =
+                        dueTime ?: LocalTime.now()
+
+                    TimePickerDialog(
+                        context,
+
+                        { _, hour, minute ->
+
+                            dueTime = LocalTime.of(
+                                hour,
+                                minute
+                            )
+                        },
+
+                        initialTime.hour,
+                        initialTime.minute,
+                        true
+
+                    ).show()
+                },
+
+                modifier = Modifier.fillMaxWidth()
+
+            ) {
+
+                Text(
+                    dueTime?.format(timeFormatter)
+                        ?: "Sin hora específica"
+                )
+            }
+
+            if (dueTime != null) {
+
+                TextButton(
+                    onClick = {
+                        dueTime = null
+                    }
+                ) {
+                    Text("Quitar hora")
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
+
+            // PRIORIDAD
+
+            Text(
+                text = "Prioridad",
+                fontWeight = FontWeight.Bold
+            )
+
+            Row(
+                horizontalArrangement =
+                    Arrangement.spacedBy(8.dp)
+            ) {
+
+                FilterChip(
+                    selected =
+                        priority == TaskPriority.NORMAL,
+
+                    onClick = {
+                        priority = TaskPriority.NORMAL
+                    },
+
+                    label = {
+                        Text("Normal")
+                    }
+                )
+
+                FilterChip(
+                    selected =
+                        priority == TaskPriority.IMPORTANTE,
+
+                    onClick = {
+                        priority = TaskPriority.IMPORTANTE
+                    },
+
+                    label = {
+                        Text("Importante")
+                    }
+                )
+            }
+
+            FilterChip(
+                selected =
+                    priority == TaskPriority.URGENTE,
+
+                onClick = {
+                    priority = TaskPriority.URGENTE
+                },
+
                 label = {
-                    Text("Importante")
+                    Text("⚠ Urgente")
                 }
             )
-        }
 
-        FilterChip(
-            selected = priority == TaskPriority.URGENTE,
-            onClick = {
-                priority = TaskPriority.URGENTE
-            },
-            label = {
-                Text("⚠ Urgente")
-            }
-        )
+            Spacer(Modifier.height(20.dp))
 
-        Spacer(
-            modifier = Modifier.height(28.dp)
-        )
+            // REPETICIÓN
+
+            TaskRecurrenceSelector(
+                recurrence = recurrence,
+
+                onRecurrenceChange = {
+                    recurrence = it
+                }
+            )
+
+            Spacer(Modifier.height(20.dp))
+
+        } // FIN DEL CONTENIDO DESPLAZABLE
+
+        Spacer(Modifier.height(12.dp))
+
+        // BOTÓN FIJO EN LA PARTE INFERIOR
 
         Button(
             onClick = {
@@ -282,19 +343,21 @@ fun EditTaskScreen(
                         category = category,
                         dueDate = dueDate,
                         dueTime = dueTime,
-                        priority = priority
+                        priority = priority,
+                        recurrence = recurrence
                     )
                 )
             },
-            modifier = Modifier.fillMaxWidth(),
+
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp),
+
             enabled = title.isNotBlank()
+
         ) {
 
             Text("Guardar cambios")
         }
-
-        Spacer(
-            modifier = Modifier.height(30.dp)
-        )
     }
 }
