@@ -1,10 +1,10 @@
 package com.cris.meriagenda.data.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import java.time.LocalDate
 import java.time.LocalTime
-import androidx.room.ColumnInfo
 
 enum class TaskCategory {
     COLEGIO,
@@ -26,8 +26,10 @@ enum class TaskRecurrence {
 
 @Entity(tableName = "tasks")
 data class Task(
+
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
+
     val title: String,
     val category: TaskCategory,
     val dueDate: LocalDate,
@@ -36,5 +38,8 @@ data class Task(
     val isCompleted: Boolean = false,
 
     @ColumnInfo(defaultValue = "'NINGUNA'")
-    val recurrence: TaskRecurrence = TaskRecurrence.NINGUNA
+    val recurrence: TaskRecurrence = TaskRecurrence.NINGUNA,
+
+    @ColumnInfo(defaultValue = "0")
+    val nextOccurrenceGenerated: Boolean = false
 )

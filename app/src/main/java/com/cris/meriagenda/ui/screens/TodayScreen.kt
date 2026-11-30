@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.cris.meriagenda.data.model.Task
 import com.cris.meriagenda.data.model.TaskCategory
 import com.cris.meriagenda.data.model.TaskPriority
+import com.cris.meriagenda.data.model.TaskRecurrence
 import java.time.format.DateTimeFormatter
 
 @Composable
@@ -261,6 +262,36 @@ fun TaskCard(
                             FontWeight.Bold
                         }
                 )
+
+// NUEVO: INDICADOR DE REPETICIÓN
+
+                if (task.recurrence != TaskRecurrence.NINGUNA) {
+
+                    Spacer(
+                        modifier = Modifier.height(4.dp)
+                    )
+
+                    Text(
+                        text = when (task.recurrence) {
+
+                            TaskRecurrence.DIARIA ->
+                                "↻ Repetición diaria"
+
+                            TaskRecurrence.SEMANAL ->
+                                "↻ Repetición semanal"
+
+                            TaskRecurrence.MENSUAL ->
+                                "↻ Repetición mensual"
+
+                            TaskRecurrence.NINGUNA ->
+                                ""
+                        },
+
+                        style = MaterialTheme.typography.labelMedium,
+
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
 
             Column(

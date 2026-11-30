@@ -217,29 +217,15 @@ class MainActivity : ComponentActivity() {
                                             }
                                     },
 
-                                    onTaskChecked = {
-                                            task,
-                                            checked ->
+                                    onTaskChecked = { task, checked ->
 
                                         coroutineScope.launch {
 
-                                            val updatedTask =
-                                                task.copy(
-                                                    isCompleted =
-                                                        checked
-                                                )
-
-                                            database
-                                                .taskDao()
-                                                .updateTask(
-                                                    updatedTask
-                                                )
-
-                                            ReminderScheduler
-                                                .scheduleReminder(
-                                                    applicationContext,
-                                                    updatedTask
-                                                )
+                                            TaskCompletionManager.setCompleted(
+                                                context = applicationContext,
+                                                taskId = task.id,
+                                                checked = checked
+                                            )
                                         }
                                     }
                                 )

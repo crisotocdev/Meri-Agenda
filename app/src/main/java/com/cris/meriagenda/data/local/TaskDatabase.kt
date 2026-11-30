@@ -11,7 +11,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [Task::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(TaskConverters::class)
@@ -32,6 +32,17 @@ abstract class TaskDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+
+            override fun migrate(db: SupportSQLiteDatabase) {
+
+                db.execSQL(
+                    "ALTER TABLE tasks ADD COLUMN " +
+                            "nextOccurrenceGenerated INTEGER NOT NULL DEFAULT 0"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: TaskDatabase? = null
 
@@ -46,7 +57,10 @@ abstract class TaskDatabase : RoomDatabase() {
                         context.applicationContext,
                         TaskDatabase::class.java,
                         "meri_agenda_database"
-                    ).addMigrations(MIGRATION_1_2).build()
+                    ).addMigrations(
+                        MIGRATION_1_2,
+                        MIGRATION_2_3
+                    ).build()
 
 
                 INSTANCE = instance
