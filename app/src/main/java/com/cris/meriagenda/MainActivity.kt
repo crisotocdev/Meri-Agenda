@@ -32,6 +32,9 @@ import com.cris.meriagenda.ui.screens.TodayScreen
 import com.cris.meriagenda.ui.theme.MeriAgendaTheme
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import androidx.compose.runtime.LaunchedEffect
+import androidx.glance.appwidget.updateAll
+import com.cris.meriagenda.widgets.TodayWidget
 
 class MainActivity : ComponentActivity() {
 
@@ -59,6 +62,13 @@ class MainActivity : ComponentActivity() {
                     .collectAsState(
                         initial = emptyList()
                     )
+
+                LaunchedEffect(tasks) {
+
+                    TodayWidget().updateAll(
+                        applicationContext
+                    )
+                }
 
                 val navController =
                     rememberNavController()
