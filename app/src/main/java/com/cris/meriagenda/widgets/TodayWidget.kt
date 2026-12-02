@@ -12,10 +12,15 @@ import androidx.glance.GlanceModifier
 import androidx.glance.background
 import androidx.glance.action.clickable
 import androidx.glance.action.actionStartActivity
+import androidx.glance.action.actionParametersOf
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.CheckBox
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.color.ColorProvider
+import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
+import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
@@ -90,35 +95,45 @@ class TodayWidget : GlanceAppWidget() {
                 .fillMaxSize()
                 .background(Color(0xFFF3EAFB))
                 .padding(16.dp)
-                .clickable(
-                    actionStartActivity<MainActivity>()
-                )
         ) {
 
-            Text(
-                text = "Meri Agenda",
-                style = TextStyle(
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = titleColor
+            // ENCABEZADO: ABRIR MERI AGENDA
+
+            Column(
+                modifier = GlanceModifier
+                    .fillMaxWidth()
+                    .clickable(
+                        actionStartActivity<MainActivity>()
+                    )
+            ) {
+
+                Text(
+                    text = "Meri Agenda",
+                    style = TextStyle(
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = titleColor
+                    )
                 )
-            )
+
+                Spacer(
+                    modifier = GlanceModifier.height(4.dp)
+                )
+
+                Text(
+                    text = "Hoy · ${tasks.size} pendientes",
+                    style = TextStyle(
+                        fontSize = 13.sp,
+                        color = secondaryColor
+                    )
+                )
+            }
 
             Spacer(
-                modifier = GlanceModifier.height(4.dp)
+                modifier = GlanceModifier.height(8.dp)
             )
 
-            Text(
-                text = "Hoy · ${tasks.size} pendientes",
-                style = TextStyle(
-                    fontSize = 13.sp,
-                    color = secondaryColor
-                )
-            )
-
-            Spacer(
-                modifier = GlanceModifier.height(12.dp)
-            )
+            // LISTA DE TAREAS
 
             if (tasks.isEmpty()) {
 
@@ -138,7 +153,7 @@ class TodayWidget : GlanceAppWidget() {
 
                     Spacer(
                         modifier =
-                            GlanceModifier.height(6.dp)
+                            GlanceModifier.height(4.dp)
                     )
                 }
 
@@ -146,6 +161,9 @@ class TodayWidget : GlanceAppWidget() {
 
                     Text(
                         text = "+ ${tasks.size - 3} tareas más",
+                        modifier = GlanceModifier.clickable(
+                            actionStartActivity<MainActivity>()
+                        ),
                         style = TextStyle(
                             fontSize = 12.sp,
                             color = titleColor
@@ -157,7 +175,9 @@ class TodayWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun WidgetTask(task: Task) {
+    private fun WidgetTask(
+        task: Task
+    ) {
 
         val priorityColor = when (task.priority) {
 
@@ -197,28 +217,55 @@ class TodayWidget : GlanceAppWidget() {
             task.dueTime?.format(formatter)
                 ?: "Sin hora"
 
-        Column(
-            modifier = GlanceModifier
-                .fillMaxWidth()
+        Row(
+            modifier = GlanceModifier.fillMaxWidth(),
+
+            verticalAlignment = Alignment.CenterVertically
         ) {
 
-            Text(
-                text = "$priorityIcon ${task.title}",
-                maxLines = 1,
-                style = TextStyle(
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = priorityColorProvider
-                )
+            // CHECKBOX INTERACTIVO
+
+            CheckBox(
+                checked = task.isCompleted,
+
+                onCheckedChange =
+                    actionRunCallback<CompleteTaskAction>(
+                        actionParametersOf(
+                            CompleteTaskAction.TASK_ID to task.id
+                        )
+                    )
             )
 
-            Text(
-                text = timeText,
-                style = TextStyle(
-                    fontSize = 11.sp,
-                    color = timeColor
+            // INFORMACIÓN DE LA TAREA
+
+            Column(
+                modifier = GlanceModifier
+                    .defaultWeight()
+                    .clickable(
+                        actionStartActivity<MainActivity>()
+                    )
+            ) {
+
+                Text(
+                    text = "$priorityIcon ${task.title}",
+                    maxLines = 1,
+
+                    style = TextStyle(
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = priorityColorProvider
+                    )
                 )
-            )
+
+                Text(
+                    text = timeText,
+
+                    style = TextStyle(
+                        fontSize = 11.sp,
+                        color = timeColor
+                    )
+                )
+            }
         }
     }
 }
