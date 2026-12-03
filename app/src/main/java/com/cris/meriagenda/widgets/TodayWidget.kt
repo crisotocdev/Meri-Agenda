@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.sp
 import androidx.glance.ExperimentalGlanceApi
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.LocalSize
 import androidx.glance.background
 import androidx.glance.currentState
 import androidx.glance.action.clickable
@@ -19,6 +20,7 @@ import androidx.glance.action.actionParametersOf
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.CheckBox
 import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity as startActivityWithIntent
@@ -55,6 +57,31 @@ class TodayWidget : GlanceAppWidget() {
 
     override val sizeMode =
         SizeMode.Exact
+
+    // PALETA DE COLORES
+
+    private val backgroundColor =
+        Color(0xFFF3EAFB)
+
+    private val primaryColor =
+        Color(0xFF654C91)
+
+    private val secondaryColor =
+        Color(0xFF625B71)
+
+    private val selectedTabColor =
+        Color(0xFFDCCCF2)
+
+    private val unselectedTabColor =
+        Color(0xFFEAE1F4)
+
+    // TAMAÑOS DEL WIDGET
+
+    private enum class WidgetLayout {
+        COMPACT,
+        MEDIUM,
+        LARGE
+    }
 
     @OptIn(ExperimentalGlanceApi::class)
     override suspend fun provideGlance(
@@ -99,6 +126,23 @@ class TodayWidget : GlanceAppWidget() {
                     ChangeWidgetTabAction.SELECTED_TAB
                 ) ?: ChangeWidgetTabAction.TAB_TODAY
 
+            // DETECTAR TAMAÑO DISPONIBLE
+
+            val size = LocalSize.current
+
+            val widgetLayout = when {
+
+                size.height < 240.dp ->
+                    WidgetLayout.COMPACT
+
+                size.height >= 320.dp &&
+                        size.width >= 300.dp ->
+                    WidgetLayout.LARGE
+
+                else ->
+                    WidgetLayout.MEDIUM
+            }
+
             val today = LocalDate.now()
 
             val filteredTasks = tasks
@@ -128,86 +172,69 @@ class TodayWidget : GlanceAppWidget() {
             WidgetContent(
                 tasks = filteredTasks,
                 selectedTab = selectedTab,
-                quickAddIntent = quickAddIntent
+                quickAddIntent = quickAddIntent,
+                widgetLayout = widgetLayout
             )
         }
     }
+
+    // CONVERTIR COLORES PARA GLANCE
+
+    private fun widgetColor(color: Color) =
+        ColorProvider(
+            day = color,
+            night = color
+        )
+
+    // CONTENIDO PRINCIPAL
 
     @OptIn(ExperimentalGlanceApi::class)
     @Composable
     private fun WidgetContent(
         tasks: List<Task>,
         selectedTab: String,
-        quickAddIntent: Intent
+        quickAddIntent: Intent,
+        widgetLayout: WidgetLayout
     ) {
 
-        val titleColor = ColorProvider(
-            day = Color(0xFF654C91),
-            night = Color(0xFF654C91)
-        )
+        val isCompact =
+            widgetLayout == WidgetLayout.COMPACT
 
-        val secondaryColor = ColorProvider(
-            day = Color(0xFF625B71),
-            night = Color(0xFF625B71)
-        )
+        val isLarge =
+            widgetLayout == WidgetLayout.LARGE
+
+        val contentPadding =
+            when (widgetLayout) {
+
+                WidgetLayout.COMPACT -> 8.dp
+
+                WidgetLayout.MEDIUM -> 12.dp
+
+                WidgetLayout.LARGE -> 16.dp
+            }
+
+        val sectionSpacing =
+            if (isCompact) 4.dp else 8.dp
 
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(Color(0xFFF3EAFB))
-                .padding(12.dp)
+                .background(backgroundColor)
+                .cornerRadius(20.dp)
+                .padding(contentPadding)
         ) {
 
-            // ENCABEZADO Y BOTÓN DE NUEVA TAREA
+            // ENCABEZADO
 
-            Row(
-                modifier = GlanceModifier.fillMaxWidth(),
-
-                verticalAlignment =
-                    Alignment.CenterVertically
-            ) {
-
-                Text(
-                    text = "Meri Agenda",
-
-                    modifier = GlanceModifier
-                        .defaultWeight()
-                        .clickable(
-                            actionStartActivity<MainActivity>()
-                        ),
-
-                    style = TextStyle(
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = titleColor
-                    )
-                )
-
-                Text(
-                    text = "+",
-
-                    modifier = GlanceModifier
-                        .background(Color(0xFFDCCCF2))
-                        .padding(
-                            horizontal = 14.dp,
-                            vertical = 8.dp
-                        )
-                        .clickable(
-                            startActivityWithIntent(
-                                quickAddIntent
-                            )
-                        ),
-
-                    style = TextStyle(
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = titleColor
-                    )
-                )
-            }
+            WidgetHeader(
+                quickAddIntent = quickAddIntent,
+                isCompact = isCompact,
+                isLarge = isLarge
+            )
 
             Spacer(
-                modifier = GlanceModifier.height(8.dp)
+                modifier =
+                    GlanceModifier.height(sectionSpacing)
             )
 
             // PESTAÑAS
@@ -225,6 +252,8 @@ class TodayWidget : GlanceAppWidget() {
                     selected =
                         selectedTab ==
                                 ChangeWidgetTabAction.TAB_TODAY,
+
+                    isCompact = isCompact,
 
                     modifier =
                         GlanceModifier.defaultWeight()
@@ -245,31 +274,46 @@ class TodayWidget : GlanceAppWidget() {
                         selectedTab ==
                                 ChangeWidgetTabAction.TAB_UPCOMING,
 
+                    isCompact = isCompact,
+
                     modifier =
                         GlanceModifier.defaultWeight()
                 )
             }
 
             Spacer(
-                modifier = GlanceModifier.height(8.dp)
+                modifier =
+                    GlanceModifier.height(sectionSpacing)
             )
 
-            // CONTADOR DE TAREAS
+            // CONTADOR
 
-            Text(
-                text = "${tasks.size} pendientes",
+            if (!isCompact) {
 
-                style = TextStyle(
-                    fontSize = 12.sp,
-                    color = secondaryColor
+                val pendingText =
+                    if (tasks.size == 1) {
+                        "1 tarea pendiente"
+                    } else {
+                        "${tasks.size} tareas pendientes"
+                    }
+
+                Text(
+                    text = pendingText,
+
+                    style = TextStyle(
+                        fontSize = 12.sp,
+                        color =
+                            widgetColor(secondaryColor)
+                    )
                 )
-            )
 
-            Spacer(
-                modifier = GlanceModifier.height(6.dp)
-            )
+                Spacer(
+                    modifier =
+                        GlanceModifier.height(4.dp)
+                )
+            }
 
-            // LISTA DESPLAZABLE
+            // LISTADO DESPLAZABLE
 
             if (tasks.isEmpty()) {
 
@@ -279,16 +323,30 @@ class TodayWidget : GlanceAppWidget() {
                         .fillMaxWidth(),
 
                     verticalAlignment =
-                        Alignment.CenterVertically
+                        Alignment.CenterVertically,
+
+                    horizontalAlignment =
+                        Alignment.CenterHorizontally
                 ) {
 
                     Text(
                         text =
-                            "¡No tienes tareas pendientes! 🌷",
+                            if (isCompact) {
+                                "Sin tareas pendientes"
+                            } else {
+                                "¡No tienes tareas pendientes! 🌷"
+                            },
 
                         style = TextStyle(
-                            fontSize = 14.sp,
-                            color = titleColor
+                            fontSize =
+                                if (isCompact) {
+                                    12.sp
+                                } else {
+                                    14.sp
+                                },
+
+                            color =
+                                widgetColor(primaryColor)
                         )
                     )
                 }
@@ -311,61 +369,162 @@ class TodayWidget : GlanceAppWidget() {
 
                             showDate =
                                 selectedTab ==
-                                        ChangeWidgetTabAction.TAB_UPCOMING
+                                        ChangeWidgetTabAction.TAB_UPCOMING,
+
+                            widgetLayout = widgetLayout
                         )
                     }
                 }
             }
 
-            Spacer(
-                modifier = GlanceModifier.height(6.dp)
-            )
+            // ACCESO INFERIOR A LA AGENDA
 
-            // ABRIR AGENDA COMPLETA
+            if (!isCompact) {
+
+                Spacer(
+                    modifier =
+                        GlanceModifier.height(4.dp)
+                )
+
+                Column(
+                    modifier = GlanceModifier
+                        .fillMaxWidth()
+                        .background(unselectedTabColor)
+                        .cornerRadius(8.dp)
+                        .padding(vertical = 6.dp)
+                        .clickable(
+                            actionStartActivity<MainActivity>()
+                        ),
+
+                    horizontalAlignment =
+                        Alignment.CenterHorizontally
+                ) {
+
+                    Text(
+                        text = "Abrir agenda →",
+
+                        style = TextStyle(
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+
+                            color =
+                                widgetColor(primaryColor)
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    // ENCABEZADO Y CREACIÓN RÁPIDA
+
+    @OptIn(ExperimentalGlanceApi::class)
+    @Composable
+    private fun WidgetHeader(
+        quickAddIntent: Intent,
+        isCompact: Boolean,
+        isLarge: Boolean
+    ) {
+
+        Row(
+            modifier = GlanceModifier.fillMaxWidth(),
+
+            verticalAlignment =
+                Alignment.CenterVertically
+        ) {
 
             Text(
-                text = "Abrir agenda →",
+                text = "Meri Agenda",
+
+                maxLines = 1,
 
                 modifier = GlanceModifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp)
+                    .defaultWeight()
                     .clickable(
                         actionStartActivity<MainActivity>()
                     ),
 
                 style = TextStyle(
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = titleColor
+                    fontSize =
+                        when {
+
+                            isCompact -> 16.sp
+
+                            isLarge -> 22.sp
+
+                            else -> 19.sp
+                        },
+
+                    fontWeight = FontWeight.Bold,
+
+                    color =
+                        widgetColor(primaryColor)
+                )
+            )
+
+            Text(
+                text =
+                    if (isLarge) {
+                        "+ Nueva"
+                    } else {
+                        "+"
+                    },
+
+                modifier = GlanceModifier
+                    .background(selectedTabColor)
+                    .cornerRadius(12.dp)
+                    .padding(
+                        horizontal =
+                            if (isCompact) 10.dp else 12.dp,
+
+                        vertical =
+                            if (isCompact) 4.dp else 8.dp
+                    )
+                    .clickable(
+                        startActivityWithIntent(
+                            quickAddIntent
+                        )
+                    ),
+
+                style = TextStyle(
+                    fontSize =
+                        if (isLarge) 14.sp else 20.sp,
+
+                    fontWeight = FontWeight.Bold,
+
+                    color =
+                        widgetColor(primaryColor)
                 )
             )
         }
     }
 
-    // COMPONENTE DE PESTAÑAS
+    // PESTAÑAS
 
     @Composable
     private fun WidgetTab(
         title: String,
         tab: String,
         selected: Boolean,
+        isCompact: Boolean,
         modifier: GlanceModifier = GlanceModifier
     ) {
 
-        val backgroundColor =
+        val tabBackground =
             if (selected) {
-
-                Color(0xFFDCCCF2)
-
+                selectedTabColor
             } else {
-
-                Color(0xFFEAE1F4)
+                unselectedTabColor
             }
 
         Column(
             modifier = modifier
-                .background(backgroundColor)
-                .padding(vertical = 8.dp)
+                .background(tabBackground)
+                .cornerRadius(10.dp)
+                .padding(
+                    vertical =
+                        if (isCompact) 5.dp else 8.dp
+                )
                 .clickable(
                     actionRunCallback<ChangeWidgetTabAction>(
                         actionParametersOf(
@@ -382,7 +541,8 @@ class TodayWidget : GlanceAppWidget() {
                 text = title,
 
                 style = TextStyle(
-                    fontSize = 13.sp,
+                    fontSize =
+                        if (isCompact) 12.sp else 13.sp,
 
                     fontWeight =
                         if (selected) {
@@ -391,28 +551,33 @@ class TodayWidget : GlanceAppWidget() {
                             FontWeight.Normal
                         },
 
-                    color = ColorProvider(
-                        day = Color(0xFF654C91),
-                        night = Color(0xFF654C91)
-                    )
+                    color =
+                        widgetColor(primaryColor)
                 )
             )
         }
     }
 
-    // COMPONENTE DE CADA TAREA
+    // COMPONENTE INDIVIDUAL DE TAREA
 
     @Composable
     private fun WidgetTask(
         task: Task,
-        showDate: Boolean
+        showDate: Boolean,
+        widgetLayout: WidgetLayout
     ) {
+
+        val isCompact =
+            widgetLayout == WidgetLayout.COMPACT
+
+        val isLarge =
+            widgetLayout == WidgetLayout.LARGE
 
         val priorityColor =
             when (task.priority) {
 
                 TaskPriority.NORMAL ->
-                    Color(0xFF625B71)
+                    secondaryColor
 
                 TaskPriority.IMPORTANTE ->
                     Color(0xFF8D4680)
@@ -461,10 +626,30 @@ class TodayWidget : GlanceAppWidget() {
                 timeText
             }
 
+        val subtitle =
+            if (isCompact) {
+
+                dateTimeText
+
+            } else {
+
+                "$categoryText · $dateTimeText"
+            }
+
         Row(
             modifier = GlanceModifier
                 .fillMaxWidth()
-                .padding(vertical = 4.dp),
+                .padding(
+                    vertical =
+                        when {
+
+                            isCompact -> 2.dp
+
+                            isLarge -> 6.dp
+
+                            else -> 4.dp
+                        }
+                ),
 
             verticalAlignment =
                 Alignment.CenterVertically
@@ -483,7 +668,7 @@ class TodayWidget : GlanceAppWidget() {
                     )
             )
 
-            // INFORMACIÓN
+            // INFORMACIÓN DE LA TAREA
 
             Column(
                 modifier = GlanceModifier
@@ -496,31 +681,38 @@ class TodayWidget : GlanceAppWidget() {
                 Text(
                     text = "$priorityIcon ${task.title}",
 
-                    maxLines = 1,
+                    maxLines =
+                        if (isLarge) 2 else 1,
 
                     style = TextStyle(
-                        fontSize = 14.sp,
+                        fontSize =
+                            when {
+
+                                isCompact -> 12.sp
+
+                                isLarge -> 15.sp
+
+                                else -> 14.sp
+                            },
+
                         fontWeight = FontWeight.Medium,
 
-                        color = ColorProvider(
-                            day = priorityColor,
-                            night = priorityColor
-                        )
+                        color =
+                            widgetColor(priorityColor)
                     )
                 )
 
                 Text(
-                    text = "$categoryText · $dateTimeText",
+                    text = subtitle,
 
                     maxLines = 1,
 
                     style = TextStyle(
-                        fontSize = 11.sp,
+                        fontSize =
+                            if (isLarge) 12.sp else 11.sp,
 
-                        color = ColorProvider(
-                            day = Color(0xFF625B71),
-                            night = Color(0xFF625B71)
-                        )
+                        color =
+                            widgetColor(secondaryColor)
                     )
                 )
             }
