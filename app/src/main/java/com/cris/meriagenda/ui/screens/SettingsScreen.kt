@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -42,6 +44,7 @@ fun SettingsScreen() {
     /*
      * PERMISO DE NOTIFICACIONES
      */
+
     fun checkNotificationPermission(): Boolean {
 
         return if (
@@ -61,6 +64,7 @@ fun SettingsScreen() {
     }
 
     var hasNotificationPermission by remember {
+
         mutableStateOf(
             checkNotificationPermission()
         )
@@ -79,6 +83,7 @@ fun SettingsScreen() {
     /*
      * PERMISO DE ALARMAS EXACTAS
      */
+
     fun checkExactAlarmPermission(): Boolean {
 
         if (
@@ -98,6 +103,7 @@ fun SettingsScreen() {
     }
 
     var hasExactAlarmPermission by remember {
+
         mutableStateOf(
             checkExactAlarmPermission()
         )
@@ -115,11 +121,13 @@ fun SettingsScreen() {
         }
 
     /*
-     * INTERFAZ
+     * INTERFAZ PRINCIPAL
      */
+
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(20.dp),
 
         verticalArrangement =
@@ -128,8 +136,10 @@ fun SettingsScreen() {
 
         Text(
             text = "Ajustes",
+
             style =
                 MaterialTheme.typography.headlineMedium,
+
             fontWeight =
                 FontWeight.Bold
         )
@@ -137,6 +147,7 @@ fun SettingsScreen() {
         Text(
             text =
                 "Configura las preferencias de Meri Agenda.",
+
             style =
                 MaterialTheme.typography.bodyLarge
         )
@@ -149,10 +160,13 @@ fun SettingsScreen() {
         /*
          * SECCIÓN NOTIFICACIONES
          */
+
         Text(
             text = "Notificaciones",
+
             style =
                 MaterialTheme.typography.titleLarge,
+
             fontWeight =
                 FontWeight.Bold
         )
@@ -180,11 +194,12 @@ fun SettingsScreen() {
 
                 Text(
                     text =
-                        if (
-                            hasNotificationPermission
-                        ) {
+                        if (hasNotificationPermission) {
+
                             "✅ Notificaciones activadas"
+
                         } else {
+
                             "🔕 Notificaciones desactivadas"
                         },
 
@@ -197,9 +212,7 @@ fun SettingsScreen() {
                         "Meri Agenda utilizará las notificaciones para recordar tareas del colegio y la universidad."
                 )
 
-                if (
-                    !hasNotificationPermission
-                ) {
+                if (!hasNotificationPermission) {
 
                     Button(
                         modifier =
@@ -254,9 +267,9 @@ fun SettingsScreen() {
         }
 
         /*
-         * AQUÍ VA LA NUEVA SECCIÓN
-         * DE ALARMAS EXACTAS
+         * SECCIÓN ALARMAS EXACTAS
          */
+
         Spacer(
             modifier =
                 Modifier.height(12.dp)
@@ -265,8 +278,10 @@ fun SettingsScreen() {
         Text(
             text =
                 "Alarmas y recordatorios",
+
             style =
                 MaterialTheme.typography.titleLarge,
+
             fontWeight =
                 FontWeight.Bold
         )
@@ -294,9 +309,7 @@ fun SettingsScreen() {
 
                 Text(
                     text =
-                        if (
-                            hasExactAlarmPermission
-                        ) {
+                        if (hasExactAlarmPermission) {
 
                             "✅ Recordatorios exactos activados"
 
@@ -314,9 +327,7 @@ fun SettingsScreen() {
                         "Permite que Meri Agenda avise a la hora exacta de cada tarea."
                 )
 
-                if (
-                    !hasExactAlarmPermission
-                ) {
+                if (!hasExactAlarmPermission) {
 
                     Button(
                         modifier =
@@ -353,6 +364,31 @@ fun SettingsScreen() {
                 }
             }
         }
+
+        /*
+         * NUEVA SECCIÓN: PERSONALIZACIÓN DEL WIDGET
+         */
+
+        Spacer(
+            modifier =
+                Modifier.height(12.dp)
+        )
+
+        Text(
+            text = "Apariencia",
+
+            style =
+                MaterialTheme.typography.titleLarge,
+
+            fontWeight =
+                FontWeight.Bold
+        )
+
+        WidgetThemeSelector()
+
+        /*
+         * ESPACIO INFERIOR
+         */
 
         Spacer(
             modifier =
