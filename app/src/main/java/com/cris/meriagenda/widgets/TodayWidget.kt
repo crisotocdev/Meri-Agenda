@@ -1,22 +1,29 @@
 package com.cris.meriagenda.widgets
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.ExperimentalGlanceApi
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.background
+import androidx.glance.currentState
 import androidx.glance.action.clickable
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.actionParametersOf
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.CheckBox
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity as startActivityWithIntent
+import androidx.glance.appwidget.lazy.LazyColumn
+import androidx.glance.appwidget.lazy.items
 import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
@@ -25,13 +32,16 @@ import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
+import androidx.glance.layout.width
 import androidx.glance.layout.padding
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.cris.meriagenda.MainActivity
 import com.cris.meriagenda.data.local.TaskDatabase
 import com.cris.meriagenda.data.model.Task
+import com.cris.meriagenda.data.model.TaskCategory
 import com.cris.meriagenda.data.model.TaskPriority
 import java.time.LocalDate
 import java.time.LocalTime
@@ -40,6 +50,13 @@ import kotlinx.coroutines.flow.first
 
 class TodayWidget : GlanceAppWidget() {
 
+    override val stateDefinition =
+        PreferencesGlanceStateDefinition
+
+    override val sizeMode =
+        SizeMode.Exact
+
+    @OptIn(ExperimentalGlanceApi::class)
     override suspend fun provideGlance(
         context: Context,
         id: GlanceId
@@ -56,28 +73,72 @@ class TodayWidget : GlanceAppWidget() {
         val initialTasks =
             tasksFlow.first()
 
+        val quickAddIntent =
+            Intent(
+                context,
+                MainActivity::class.java
+            ).apply {
+
+                action =
+                    MainActivity.ACTION_QUICK_ADD
+
+                flags =
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+
         provideContent {
 
             val tasks by tasksFlow.collectAsState(
                 initial = initialTasks
             )
 
-            val todayTasks = tasks
-                .filter {
-                    it.dueDate == LocalDate.now() &&
-                            !it.isCompleted
-                }
-                .sortedBy {
-                    it.dueTime ?: LocalTime.MAX
-                }
+            val selectedTab =
+                currentState(
+                    ChangeWidgetTabAction.SELECTED_TAB
+                ) ?: ChangeWidgetTabAction.TAB_TODAY
 
-            WidgetContent(todayTasks)
+            val today = LocalDate.now()
+
+            val filteredTasks = tasks
+                .filter { task ->
+
+                    !task.isCompleted &&
+                            if (
+                                selectedTab ==
+                                ChangeWidgetTabAction.TAB_TODAY
+                            ) {
+
+                                task.dueDate == today
+
+                            } else {
+
+                                task.dueDate.isAfter(today)
+                            }
+                }
+                .sortedWith(
+                    compareBy<Task> {
+                        it.dueDate
+                    }.thenBy {
+                        it.dueTime ?: LocalTime.MAX
+                    }
+                )
+
+            WidgetContent(
+                tasks = filteredTasks,
+                selectedTab = selectedTab,
+                quickAddIntent = quickAddIntent
+            )
         }
     }
 
+    @OptIn(ExperimentalGlanceApi::class)
     @Composable
     private fun WidgetContent(
-        tasks: List<Task>
+        tasks: List<Task>,
+        selectedTab: String,
+        quickAddIntent: Intent
     ) {
 
         val titleColor = ColorProvider(
@@ -94,37 +155,53 @@ class TodayWidget : GlanceAppWidget() {
             modifier = GlanceModifier
                 .fillMaxSize()
                 .background(Color(0xFFF3EAFB))
-                .padding(16.dp)
+                .padding(12.dp)
         ) {
 
-            // ENCABEZADO: ABRIR MERI AGENDA
+            // ENCABEZADO Y BOTÓN DE NUEVA TAREA
 
-            Column(
-                modifier = GlanceModifier
-                    .fillMaxWidth()
-                    .clickable(
-                        actionStartActivity<MainActivity>()
-                    )
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+
+                verticalAlignment =
+                    Alignment.CenterVertically
             ) {
 
                 Text(
                     text = "Meri Agenda",
+
+                    modifier = GlanceModifier
+                        .defaultWeight()
+                        .clickable(
+                            actionStartActivity<MainActivity>()
+                        ),
+
                     style = TextStyle(
-                        fontSize = 20.sp,
+                        fontSize = 19.sp,
                         fontWeight = FontWeight.Bold,
                         color = titleColor
                     )
                 )
 
-                Spacer(
-                    modifier = GlanceModifier.height(4.dp)
-                )
-
                 Text(
-                    text = "Hoy · ${tasks.size} pendientes",
+                    text = "+",
+
+                    modifier = GlanceModifier
+                        .background(Color(0xFFDCCCF2))
+                        .padding(
+                            horizontal = 14.dp,
+                            vertical = 8.dp
+                        )
+                        .clickable(
+                            startActivityWithIntent(
+                                quickAddIntent
+                            )
+                        ),
+
                     style = TextStyle(
-                        fontSize = 13.sp,
-                        color = secondaryColor
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = titleColor
                     )
                 )
             }
@@ -133,97 +210,267 @@ class TodayWidget : GlanceAppWidget() {
                 modifier = GlanceModifier.height(8.dp)
             )
 
-            // LISTA DE TAREAS
+            // PESTAÑAS
+
+            Row(
+                modifier = GlanceModifier.fillMaxWidth()
+            ) {
+
+                WidgetTab(
+                    title = "Hoy",
+
+                    tab =
+                        ChangeWidgetTabAction.TAB_TODAY,
+
+                    selected =
+                        selectedTab ==
+                                ChangeWidgetTabAction.TAB_TODAY,
+
+                    modifier =
+                        GlanceModifier.defaultWeight()
+                )
+
+                Spacer(
+                    modifier =
+                        GlanceModifier.width(6.dp)
+                )
+
+                WidgetTab(
+                    title = "Próximas",
+
+                    tab =
+                        ChangeWidgetTabAction.TAB_UPCOMING,
+
+                    selected =
+                        selectedTab ==
+                                ChangeWidgetTabAction.TAB_UPCOMING,
+
+                    modifier =
+                        GlanceModifier.defaultWeight()
+                )
+            }
+
+            Spacer(
+                modifier = GlanceModifier.height(8.dp)
+            )
+
+            // CONTADOR DE TAREAS
+
+            Text(
+                text = "${tasks.size} pendientes",
+
+                style = TextStyle(
+                    fontSize = 12.sp,
+                    color = secondaryColor
+                )
+            )
+
+            Spacer(
+                modifier = GlanceModifier.height(6.dp)
+            )
+
+            // LISTA DESPLAZABLE
 
             if (tasks.isEmpty()) {
 
-                Text(
-                    text = "¡No tienes tareas pendientes! 🌷",
-                    style = TextStyle(
-                        fontSize = 14.sp,
-                        color = titleColor
-                    )
-                )
+                Column(
+                    modifier = GlanceModifier
+                        .defaultWeight()
+                        .fillMaxWidth(),
 
-            } else {
-
-                tasks.take(3).forEach { task ->
-
-                    WidgetTask(task)
-
-                    Spacer(
-                        modifier =
-                            GlanceModifier.height(4.dp)
-                    )
-                }
-
-                if (tasks.size > 3) {
+                    verticalAlignment =
+                        Alignment.CenterVertically
+                ) {
 
                     Text(
-                        text = "+ ${tasks.size - 3} tareas más",
-                        modifier = GlanceModifier.clickable(
-                            actionStartActivity<MainActivity>()
-                        ),
+                        text =
+                            "¡No tienes tareas pendientes! 🌷",
+
                         style = TextStyle(
-                            fontSize = 12.sp,
+                            fontSize = 14.sp,
                             color = titleColor
                         )
                     )
                 }
+
+            } else {
+
+                LazyColumn(
+                    modifier = GlanceModifier
+                        .defaultWeight()
+                        .fillMaxWidth()
+                ) {
+
+                    items(
+                        items = tasks,
+                        itemId = { task -> task.id }
+                    ) { task ->
+
+                        WidgetTask(
+                            task = task,
+
+                            showDate =
+                                selectedTab ==
+                                        ChangeWidgetTabAction.TAB_UPCOMING
+                        )
+                    }
+                }
             }
+
+            Spacer(
+                modifier = GlanceModifier.height(6.dp)
+            )
+
+            // ABRIR AGENDA COMPLETA
+
+            Text(
+                text = "Abrir agenda →",
+
+                modifier = GlanceModifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+                    .clickable(
+                        actionStartActivity<MainActivity>()
+                    ),
+
+                style = TextStyle(
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = titleColor
+                )
+            )
         }
     }
 
+    // COMPONENTE DE PESTAÑAS
+
     @Composable
-    private fun WidgetTask(
-        task: Task
+    private fun WidgetTab(
+        title: String,
+        tab: String,
+        selected: Boolean,
+        modifier: GlanceModifier = GlanceModifier
     ) {
 
-        val priorityColor = when (task.priority) {
+        val backgroundColor =
+            if (selected) {
 
-            TaskPriority.NORMAL ->
-                Color(0xFF625B71)
+                Color(0xFFDCCCF2)
 
-            TaskPriority.IMPORTANTE ->
-                Color(0xFF8D4680)
+            } else {
 
-            TaskPriority.URGENTE ->
-                Color(0xFFB3261E)
-        }
+                Color(0xFFEAE1F4)
+            }
 
-        val priorityColorProvider = ColorProvider(
-            day = priorityColor,
-            night = priorityColor
-        )
+        Column(
+            modifier = modifier
+                .background(backgroundColor)
+                .padding(vertical = 8.dp)
+                .clickable(
+                    actionRunCallback<ChangeWidgetTabAction>(
+                        actionParametersOf(
+                            ChangeWidgetTabAction.TAB_PARAMETER to tab
+                        )
+                    )
+                ),
 
-        val timeColor = ColorProvider(
-            day = Color(0xFF625B71),
-            night = Color(0xFF625B71)
-        )
-
-        val priorityIcon = when (task.priority) {
-
-            TaskPriority.NORMAL -> "●"
-
-            TaskPriority.IMPORTANTE -> "★"
-
-            TaskPriority.URGENTE -> "⚠"
-        }
-
-        val formatter =
-            DateTimeFormatter.ofPattern("HH:mm")
-
-        val timeText =
-            task.dueTime?.format(formatter)
-                ?: "Sin hora"
-
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-
-            verticalAlignment = Alignment.CenterVertically
+            horizontalAlignment =
+                Alignment.CenterHorizontally
         ) {
 
-            // CHECKBOX INTERACTIVO
+            Text(
+                text = title,
+
+                style = TextStyle(
+                    fontSize = 13.sp,
+
+                    fontWeight =
+                        if (selected) {
+                            FontWeight.Bold
+                        } else {
+                            FontWeight.Normal
+                        },
+
+                    color = ColorProvider(
+                        day = Color(0xFF654C91),
+                        night = Color(0xFF654C91)
+                    )
+                )
+            )
+        }
+    }
+
+    // COMPONENTE DE CADA TAREA
+
+    @Composable
+    private fun WidgetTask(
+        task: Task,
+        showDate: Boolean
+    ) {
+
+        val priorityColor =
+            when (task.priority) {
+
+                TaskPriority.NORMAL ->
+                    Color(0xFF625B71)
+
+                TaskPriority.IMPORTANTE ->
+                    Color(0xFF8D4680)
+
+                TaskPriority.URGENTE ->
+                    Color(0xFFB3261E)
+            }
+
+        val priorityIcon =
+            when (task.priority) {
+
+                TaskPriority.NORMAL -> "●"
+
+                TaskPriority.IMPORTANTE -> "★"
+
+                TaskPriority.URGENTE -> "⚠"
+            }
+
+        val categoryText =
+            when (task.category) {
+
+                TaskCategory.COLEGIO ->
+                    "Colegio"
+
+                TaskCategory.UNIVERSIDAD ->
+                    "Universidad"
+            }
+
+        val timeFormatter =
+            DateTimeFormatter.ofPattern("HH:mm")
+
+        val dateFormatter =
+            DateTimeFormatter.ofPattern("dd/MM")
+
+        val timeText =
+            task.dueTime?.format(timeFormatter)
+                ?: "Sin hora"
+
+        val dateTimeText =
+            if (showDate) {
+
+                "${task.dueDate.format(dateFormatter)} · $timeText"
+
+            } else {
+
+                timeText
+            }
+
+        Row(
+            modifier = GlanceModifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+
+            verticalAlignment =
+                Alignment.CenterVertically
+        ) {
+
+            // COMPLETAR TAREA
 
             CheckBox(
                 checked = task.isCompleted,
@@ -236,7 +483,7 @@ class TodayWidget : GlanceAppWidget() {
                     )
             )
 
-            // INFORMACIÓN DE LA TAREA
+            // INFORMACIÓN
 
             Column(
                 modifier = GlanceModifier
@@ -248,21 +495,32 @@ class TodayWidget : GlanceAppWidget() {
 
                 Text(
                     text = "$priorityIcon ${task.title}",
+
                     maxLines = 1,
 
                     style = TextStyle(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
-                        color = priorityColorProvider
+
+                        color = ColorProvider(
+                            day = priorityColor,
+                            night = priorityColor
+                        )
                     )
                 )
 
                 Text(
-                    text = timeText,
+                    text = "$categoryText · $dateTimeText",
+
+                    maxLines = 1,
 
                     style = TextStyle(
                         fontSize = 11.sp,
-                        color = timeColor
+
+                        color = ColorProvider(
+                            day = Color(0xFF625B71),
+                            night = Color(0xFF625B71)
+                        )
                     )
                 )
             }

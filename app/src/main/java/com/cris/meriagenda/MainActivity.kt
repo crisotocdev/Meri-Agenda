@@ -1,5 +1,6 @@
 package com.cris.meriagenda
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -10,10 +11,14 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.glance.appwidget.updateAll
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -21,6 +26,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.cris.meriagenda.data.local.TaskDatabase
+import com.cris.meriagenda.data.model.Task
 import com.cris.meriagenda.notifications.NotificationHelper
 import com.cris.meriagenda.notifications.ReminderScheduler
 import com.cris.meriagenda.ui.screens.AddTaskScreen
@@ -30,20 +36,47 @@ import com.cris.meriagenda.ui.screens.SettingsScreen
 import com.cris.meriagenda.ui.screens.TasksScreen
 import com.cris.meriagenda.ui.screens.TodayScreen
 import com.cris.meriagenda.ui.theme.MeriAgendaTheme
+import com.cris.meriagenda.widgets.TodayWidget
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import androidx.compose.runtime.LaunchedEffect
-import androidx.glance.appwidget.updateAll
-import com.cris.meriagenda.widgets.TodayWidget
 
 class MainActivity : ComponentActivity() {
+
+    companion object {
+
+        const val ACTION_QUICK_ADD =
+            "com.cris.meriagenda.ACTION_QUICK_ADD"
+    }
+
+    private var quickAddRequested by mutableStateOf(false)
 
     private val database by lazy {
         TaskDatabase.getDatabase(applicationContext)
     }
 
+    // RECIBIR SOLICITUDES DESDE EL WIDGET
+
+    override fun onNewIntent(intent: Intent) {
+
+        super.onNewIntent(intent)
+
+        setIntent(intent)
+
+        if (intent.action == ACTION_QUICK_ADD) {
+
+            quickAddRequested = true
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+
         super.onCreate(savedInstanceState)
+
+        if (savedInstanceState == null) {
+
+            quickAddRequested =
+                intent?.action == ACTION_QUICK_ADD
+        }
 
         NotificationHelper.createNotificationChannel(this)
 
@@ -63,6 +96,8 @@ class MainActivity : ComponentActivity() {
                         initial = emptyList()
                     )
 
+                // ACTUALIZAR WIDGET CUANDO CAMBIEN LAS TAREAS
+
                 LaunchedEffect(tasks) {
 
                     TodayWidget().updateAll(
@@ -70,100 +105,121 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
+                // COMPLETAR TAREAS DESDE CUALQUIER PANTALLA
+
+                val onTaskChecked: (Task, Boolean) -> Unit =
+                    { task, checked ->
+
+                        coroutineScope.launch {
+
+                            TaskCompletionManager.setCompleted(
+                                context = applicationContext,
+                                taskId = task.id,
+                                checked = checked
+                            )
+                        }
+                    }
+
+                // NAVEGACIÓN
+
                 val navController =
                     rememberNavController()
 
                 val backStackEntry by
-                navController
-                    .currentBackStackEntryAsState()
+                navController.currentBackStackEntryAsState()
 
                 val currentRoute =
-                    backStackEntry
-                        ?.destination
-                        ?.route
+                    backStackEntry?.destination?.route
 
-                val mainRoutes =
-                    setOf(
-                        "today",
-                        "tasks",
-                        "calendar",
-                        "settings"
-                    )
+                // ABRIR NUEVA TAREA DESDE EL WIDGET
+
+                LaunchedEffect(
+                    quickAddRequested,
+                    currentRoute
+                ) {
+
+                    if (
+                        quickAddRequested &&
+                        currentRoute != null
+                    ) {
+
+                        if (currentRoute != "add?date={date}") {
+
+                            navController.navigate("add") {
+
+                                launchSingleTop = true
+                            }
+                        }
+
+                        quickAddRequested = false
+                    }
+                }
+
+                val mainRoutes = setOf(
+                    "today",
+                    "tasks",
+                    "calendar",
+                    "settings"
+                )
 
                 Scaffold(
                     bottomBar = {
 
-                        if (
-                            currentRoute in mainRoutes
-                        ) {
+                        if (currentRoute in mainRoutes) {
 
                             NavigationBar {
 
-                                val destinations =
-                                    listOf(
+                                val destinations = listOf(
 
-                                        Triple(
-                                            "today",
-                                            "Hoy",
-                                            "🏠"
-                                        ),
+                                    Triple(
+                                        "today",
+                                        "Hoy",
+                                        "🏠"
+                                    ),
 
-                                        Triple(
-                                            "tasks",
-                                            "Tareas",
-                                            "📋"
-                                        ),
+                                    Triple(
+                                        "tasks",
+                                        "Tareas",
+                                        "📋"
+                                    ),
 
-                                        Triple(
-                                            "calendar",
-                                            "Calendario",
-                                            "📅"
-                                        ),
+                                    Triple(
+                                        "calendar",
+                                        "Calendario",
+                                        "📅"
+                                    ),
 
-                                        Triple(
-                                            "settings",
-                                            "Ajustes",
-                                            "⚙️"
-                                        )
+                                    Triple(
+                                        "settings",
+                                        "Ajustes",
+                                        "⚙️"
                                     )
+                                )
 
                                 destinations.forEach {
-                                        (
-                                            route,
-                                            label,
-                                            icon
-                                        ) ->
+                                        (route, label, icon) ->
 
                                     NavigationBarItem(
+
                                         selected =
-                                            currentRoute ==
-                                                    route,
+                                            currentRoute == route,
 
                                         onClick = {
 
-                                            if (
-                                                currentRoute !=
-                                                route
-                                            ) {
+                                            if (currentRoute != route) {
 
-                                                navController
-                                                    .navigate(
-                                                        route
-                                                    ) {
+                                                navController.navigate(
+                                                    route
+                                                ) {
 
-                                                        popUpTo(
-                                                            "today"
-                                                        ) {
-                                                            saveState =
-                                                                true
-                                                        }
-
-                                                        launchSingleTop =
-                                                            true
-
-                                                        restoreState =
-                                                            true
+                                                    popUpTo("today") {
+                                                        saveState = true
                                                     }
+
+                                                    launchSingleTop = true
+
+                                                    restoreState = true
+                                                }
                                             }
                                         },
 
@@ -179,200 +235,130 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+
                 ) { innerPadding ->
 
                     Box(
-                        modifier =
-                            Modifier.padding(
-                                innerPadding
-                            )
+                        modifier = Modifier.padding(
+                            innerPadding
+                        )
                     ) {
 
                         NavHost(
-                            navController =
-                                navController,
-
-                            startDestination =
-                                "today"
+                            navController = navController,
+                            startDestination = "today"
                         ) {
 
                             /*
-                             * HOY
+                             * PANTALLA HOY
                              */
+
                             composable("today") {
 
                                 TodayScreen(
-                                    tasks =
-                                        tasks.filter {
-                                            it.dueDate ==
-                                                    LocalDate.now()
-                                        },
+
+                                    tasks = tasks.filter {
+                                        it.dueDate == LocalDate.now()
+                                    },
 
                                     onAddTaskClick = {
 
-                                        navController
-                                            .navigate(
-                                                "add"
-                                            )
+                                        navController.navigate(
+                                            "add"
+                                        )
                                     },
 
                                     onViewTasksClick = {
 
-                                        navController
-                                            .navigate(
-                                                "tasks"
-                                            ) {
-                                                launchSingleTop =
-                                                    true
-                                            }
+                                        navController.navigate(
+                                            "tasks"
+                                        ) {
+                                            launchSingleTop = true
+                                        }
                                     },
 
-                                    onTaskChecked = { task, checked ->
-
-                                        coroutineScope.launch {
-
-                                            TaskCompletionManager.setCompleted(
-                                                context = applicationContext,
-                                                taskId = task.id,
-                                                checked = checked
-                                            )
-                                        }
-                                    }
+                                    onTaskChecked = onTaskChecked
                                 )
                             }
 
                             /*
-                             * TODAS LAS TAREAS
+                             * PANTALLA TODAS LAS TAREAS
                              */
+
                             composable("tasks") {
 
                                 TasksScreen(
+
                                     tasks = tasks,
 
                                     onBack = {
 
-                                        if (
-                                            !navController
-                                                .popBackStack()
-                                        ) {
+                                        if (!navController.popBackStack()) {
 
-                                            navController
-                                                .navigate(
-                                                    "today"
-                                                )
+                                            navController.navigate(
+                                                "today"
+                                            )
                                         }
                                     },
 
                                     onAddTaskClick = {
 
-                                        navController
-                                            .navigate(
-                                                "add"
-                                            )
+                                        navController.navigate(
+                                            "add"
+                                        )
                                     },
 
-                                    onTaskChecked = {
-                                            task,
-                                            checked ->
-
-                                        coroutineScope.launch {
-
-                                            val updatedTask =
-                                                task.copy(
-                                                    isCompleted =
-                                                        checked
-                                                )
-
-                                            database
-                                                .taskDao()
-                                                .updateTask(
-                                                    updatedTask
-                                                )
-
-                                            ReminderScheduler
-                                                .scheduleReminder(
-                                                    applicationContext,
-                                                    updatedTask
-                                                )
-                                        }
-                                    },
+                                    onTaskChecked = onTaskChecked,
 
                                     onEditTask = { task ->
 
-                                        navController
-                                            .navigate(
-                                                "edit/${task.id}"
-                                            )
+                                        navController.navigate(
+                                            "edit/${task.id}"
+                                        )
                                     },
 
                                     onDeleteTask = { task ->
 
                                         coroutineScope.launch {
 
-                                            ReminderScheduler
-                                                .cancelReminder(
-                                                    applicationContext,
-                                                    task.id
-                                                )
+                                            ReminderScheduler.cancelReminder(
+                                                applicationContext,
+                                                task.id
+                                            )
 
                                             database
                                                 .taskDao()
-                                                .deleteTask(
-                                                    task
-                                                )
+                                                .deleteTask(task)
                                         }
                                     }
                                 )
                             }
 
                             /*
-                             * CALENDARIO
+                             * PANTALLA CALENDARIO
                              */
+
                             composable("calendar") {
 
                                 CalendarScreen(
+
                                     tasks = tasks,
 
-                                    onTaskChecked = {
-                                            task,
-                                            checked ->
+                                    onTaskChecked = onTaskChecked,
 
-                                        coroutineScope.launch {
+                                    onAddTaskClick = { selectedDate ->
 
-                                            val updatedTask =
-                                                task.copy(
-                                                    isCompleted =
-                                                        checked
-                                                )
-
-                                            database
-                                                .taskDao()
-                                                .updateTask(
-                                                    updatedTask
-                                                )
-
-                                            ReminderScheduler
-                                                .scheduleReminder(
-                                                    applicationContext,
-                                                    updatedTask
-                                                )
-                                        }
-                                    },
-
-                                    onAddTaskClick = {
-                                            selectedDate ->
-
-                                        navController
-                                            .navigate(
-                                                "add?date=$selectedDate"
-                                            )
+                                        navController.navigate(
+                                            "add?date=$selectedDate"
+                                        )
                                     }
                                 )
                             }
 
                             /*
-                             * AJUSTES
+                             * PANTALLA AJUSTES
                              */
+
                             composable("settings") {
 
                                 SettingsScreen()
@@ -381,64 +367,51 @@ class MainActivity : ComponentActivity() {
                             /*
                              * CREAR TAREA
                              */
+
                             composable(
-                                route =
-                                    "add?date={date}",
 
-                                arguments =
-                                    listOf(
+                                route = "add?date={date}",
 
-                                        navArgument(
-                                            "date"
-                                        ) {
-                                            type =
-                                                NavType.StringType
+                                arguments = listOf(
 
-                                            defaultValue =
-                                                ""
-                                        }
-                                    )
+                                    navArgument("date") {
+
+                                        type = NavType.StringType
+
+                                        defaultValue = ""
+                                    }
+                                )
+
                             ) { entry ->
 
                                 val dateText =
                                     entry.arguments
-                                        ?.getString(
-                                            "date"
-                                        )
+                                        ?.getString("date")
                                         .orEmpty()
 
-                                val initialDate =
-                                    try {
+                                val initialDate = try {
 
-                                        if (
-                                            dateText
-                                                .isNotBlank()
-                                        ) {
+                                    if (dateText.isNotBlank()) {
 
-                                            LocalDate.parse(
-                                                dateText
-                                            )
+                                        LocalDate.parse(dateText)
 
-                                        } else {
-
-                                            LocalDate.now()
-                                        }
-
-                                    } catch (
-                                        _: Exception
-                                    ) {
+                                    } else {
 
                                         LocalDate.now()
                                     }
 
+                                } catch (_: Exception) {
+
+                                    LocalDate.now()
+                                }
+
                                 AddTaskScreen(
-                                    initialDate =
-                                        initialDate,
+
+                                    initialDate = initialDate,
 
                                     onBack = {
 
-                                        navController
-                                            .popBackStack()
+                                        navController.popBackStack()
                                     },
 
                                     onSave = { task ->
@@ -448,24 +421,19 @@ class MainActivity : ComponentActivity() {
                                             val newTaskId =
                                                 database
                                                     .taskDao()
-                                                    .insertTask(
-                                                        task
-                                                    )
+                                                    .insertTask(task)
 
                                             val savedTask =
                                                 task.copy(
-                                                    id =
-                                                        newTaskId
+                                                    id = newTaskId
                                                 )
 
-                                            ReminderScheduler
-                                                .scheduleReminder(
-                                                    applicationContext,
-                                                    savedTask
-                                                )
+                                            ReminderScheduler.scheduleReminder(
+                                                applicationContext,
+                                                savedTask
+                                            )
 
-                                            navController
-                                                .popBackStack()
+                                            navController.popBackStack()
                                         }
                                     }
                                 )
@@ -474,50 +442,42 @@ class MainActivity : ComponentActivity() {
                             /*
                              * EDITAR TAREA
                              */
+
                             composable(
-                                route =
-                                    "edit/{taskId}",
 
-                                arguments =
-                                    listOf(
+                                route = "edit/{taskId}",
 
-                                        navArgument(
-                                            "taskId"
-                                        ) {
-                                            type =
-                                                NavType.LongType
-                                        }
-                                    )
+                                arguments = listOf(
+
+                                    navArgument("taskId") {
+
+                                        type = NavType.LongType
+                                    }
+                                )
+
                             ) { entry ->
 
                                 val taskId =
                                     entry.arguments
-                                        ?.getLong(
-                                            "taskId"
-                                        )
+                                        ?.getLong("taskId")
 
                                 val taskToEdit =
                                     tasks.firstOrNull {
-                                        it.id ==
-                                                taskId
+                                        it.id == taskId
                                     }
 
-                                if (
-                                    taskToEdit != null
-                                ) {
+                                if (taskToEdit != null) {
 
                                     EditTaskScreen(
-                                        task =
-                                            taskToEdit,
+
+                                        task = taskToEdit,
 
                                         onBack = {
 
-                                            navController
-                                                .popBackStack()
+                                            navController.popBackStack()
                                         },
 
-                                        onSave = {
-                                                updatedTask ->
+                                        onSave = { updatedTask ->
 
                                             coroutineScope.launch {
 
@@ -527,23 +487,19 @@ class MainActivity : ComponentActivity() {
                                                         updatedTask
                                                     )
 
-                                                ReminderScheduler
-                                                    .scheduleReminder(
-                                                        applicationContext,
-                                                        updatedTask
-                                                    )
+                                                ReminderScheduler.scheduleReminder(
+                                                    applicationContext,
+                                                    updatedTask
+                                                )
 
-                                                navController
-                                                    .popBackStack()
+                                                navController.popBackStack()
                                             }
                                         }
                                     )
 
                                 } else {
 
-                                    Text(
-                                        "Cargando tarea..."
-                                    )
+                                    Text("Cargando tarea...")
                                 }
                             }
                         }
