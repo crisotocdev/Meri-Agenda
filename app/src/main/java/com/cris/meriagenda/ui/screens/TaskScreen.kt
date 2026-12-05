@@ -1,18 +1,27 @@
 package com.cris.meriagenda.ui.screens
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -20,20 +29,41 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.cris.meriagenda.data.model.Task
 import com.cris.meriagenda.data.model.TaskCategory
+import com.cris.meriagenda.ui.theme.MeriSuccess
+import com.cris.meriagenda.ui.theme.MeriDarkSuccess
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
-private enum class TaskFilter {
-    TODAS,
-    COLEGIO,
-    UNIVERSIDAD
+/*
+ * FILTROS DE CATEGORÍAS
+ */
+
+private enum class TaskFilter(
+    val label: String
+) {
+
+    TODAS("Todas"),
+
+    COLEGIO("Colegio"),
+
+    UNIVERSIDAD("Universidad")
 }
+
+/*
+ * PANTALLA PRINCIPAL DE TAREAS
+ */
 
 @Composable
 fun TasksScreen(
@@ -45,255 +75,478 @@ fun TasksScreen(
     onDeleteTask: (Task) -> Unit
 ) {
 
-    var selectedFilter by remember {
+    val colors = MaterialTheme.colorScheme
+
+    /*
+     * ESTADOS DE LA PANTALLA
+     */
+
+    var selectedFilter by rememberSaveable {
+
         mutableStateOf(TaskFilter.TODAS)
     }
 
-    var showCompleted by remember {
+    var showCompleted by rememberSaveable {
+
         mutableStateOf(false)
     }
 
+    var searchQuery by rememberSaveable {
+
+        mutableStateOf("")
+    }
+
     var taskToDelete by remember {
+
         mutableStateOf<Task?>(null)
     }
 
-    val categoryFilteredTasks = when (selectedFilter) {
+    /*
+     * ESTADÍSTICAS GENERALES
+     */
 
-        TaskFilter.TODAS ->
-            tasks
+    val pendingCount = tasks.count {
 
-        TaskFilter.COLEGIO ->
-            tasks.filter {
-                it.category == TaskCategory.COLEGIO
-            }
-
-        TaskFilter.UNIVERSIDAD ->
-            tasks.filter {
-                it.category == TaskCategory.UNIVERSIDAD
-            }
+        !it.isCompleted
     }
 
-    val filteredTasks = if (showCompleted) {
+    val completedCount = tasks.count {
 
-        categoryFilteredTasks
+        it.isCompleted
+    }
 
-    } else {
+    /*
+     * FILTRAR POR CATEGORÍA
+     */
 
-        categoryFilteredTasks.filter {
-            !it.isCompleted
+    val categoryFilteredTasks = when (selectedFilter) {
+
+        TaskFilter.TODAS -> tasks
+
+        TaskFilter.COLEGIO -> {
+
+            tasks.filter {
+
+                it.category == TaskCategory.COLEGIO
+            }
+        }
+
+        TaskFilter.UNIVERSIDAD -> {
+
+            tasks.filter {
+
+                it.category == TaskCategory.UNIVERSIDAD
+            }
         }
     }
 
+    /*
+     * FILTRAR POR ESTADO Y BÚSQUEDA
+     */
+
+    val filteredTasks = categoryFilteredTasks.filter { task ->
+
+        val matchesStatus =
+
+            showCompleted || !task.isCompleted
+
+        val matchesSearch =
+
+            task.title.contains(
+                other = searchQuery.trim(),
+                ignoreCase = true
+            )
+
+        matchesStatus && matchesSearch
+    }
+
+    /*
+     * ORDENAR Y AGRUPAR POR FECHA
+     */
+
     val groupedTasks = filteredTasks
+
         .sortedWith(
-            compareBy<Task> { it.dueDate }
-                .thenBy { it.dueTime }
+            compareBy<Task> {
+
+                it.dueDate
+
+            }.thenBy {
+
+                it.dueTime ?: LocalTime.MAX
+            }
         )
+
         .groupBy {
+
             it.dueDate
         }
 
+    /*
+     * INTERFAZ PRINCIPAL
+     */
+
     Scaffold(
+
+        containerColor = colors.background,
+
+        contentWindowInsets = WindowInsets(
+            0, 0, 0, 0
+        ),
+
         floatingActionButton = {
 
             ExtendedFloatingActionButton(
-                onClick = onAddTaskClick
+
+                onClick = onAddTaskClick,
+
+                containerColor = colors.primary,
+
+                contentColor = colors.onPrimary
+
             ) {
-                Text("＋ Nueva tarea")
-            }
-        }
-    ) { innerPadding ->
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 20.dp)
-        ) {
-
-            Spacer(
-                modifier = Modifier.height(16.dp)
-            )
-
-            TextButton(
-                onClick = onBack
-            ) {
-                Text("← Hoy")
-            }
-
-            Text(
-                text = "Todas las tareas",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
-
-            Text(
-                text = "Colegio y universidad en un solo lugar 🌷",
-                style = MaterialTheme.typography.bodyMedium
-            )
-
-            Spacer(
-                modifier = Modifier.height(16.dp)
-            )
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-
-                FilterChip(
-                    selected = selectedFilter == TaskFilter.TODAS,
-                    onClick = {
-                        selectedFilter = TaskFilter.TODAS
-                    },
-                    label = {
-                        Text("Todas")
-                    }
-                )
-
-                FilterChip(
-                    selected = selectedFilter == TaskFilter.COLEGIO,
-                    onClick = {
-                        selectedFilter = TaskFilter.COLEGIO
-                    },
-                    label = {
-                        Text("🏫 Colegio")
-                    }
-                )
-
-                FilterChip(
-                    selected = selectedFilter == TaskFilter.UNIVERSIDAD,
-                    onClick = {
-                        selectedFilter = TaskFilter.UNIVERSIDAD
-                    },
-                    label = {
-                        Text("🎓 Universidad")
-                    }
-                )
-            }
-
-            Spacer(
-                modifier = Modifier.height(8.dp)
-            )
-
-            FilterChip(
-                selected = showCompleted,
-                onClick = {
-                    showCompleted = !showCompleted
-                },
-                label = {
-                    Text(
-                        text = if (showCompleted) {
-                            "✓ Ocultar completadas"
-                        } else {
-                            "✓ Mostrar completadas"
-                        }
-                    )
-                }
-            )
-
-            Spacer(
-                modifier = Modifier.height(12.dp)
-            )
-
-            if (filteredTasks.isEmpty()) {
 
                 Text(
-                    text = "No hay tareas en esta categoría.",
-                    style = MaterialTheme.typography.bodyLarge
+                    text = "＋ Nueva tarea",
+                    style = MaterialTheme.typography.labelLarge
                 )
+            }
+        }
 
-            } else {
+    ) { innerPadding ->
 
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+        LazyColumn(
+
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = 12.dp,
+                bottom = 100.dp
+            ),
+
+            verticalArrangement =
+                Arrangement.spacedBy(14.dp)
+
+        ) {
+
+            /*
+             * ENCABEZADO
+             */
+
+            item(key = "header") {
+
+                Column(
+                    verticalArrangement =
+                        Arrangement.spacedBy(4.dp)
                 ) {
 
-                    groupedTasks.forEach { (date, tasksForDate) ->
+                    TextButton(
+                        onClick = onBack
+                    ) {
 
-                        item {
+                        Text("← Hoy")
+                    }
 
-                            Spacer(
-                                modifier = Modifier.height(8.dp)
-                            )
+                    Text(
+                        text = "Mis tareas",
+
+                        style =
+                            MaterialTheme.typography.headlineLarge,
+
+                        color = colors.onBackground
+                    )
+
+                    Text(
+                        text =
+                            "Colegio y universidad en un solo lugar.",
+
+                        style =
+                            MaterialTheme.typography.bodyMedium,
+
+                        color = colors.onSurfaceVariant
+                    )
+                }
+            }
+
+            /*
+             * RESUMEN DE TAREAS
+             */
+
+            item(key = "summary") {
+
+                TasksSummary(
+                    pendingCount = pendingCount,
+                    completedCount = completedCount
+                )
+            }
+
+            /*
+             * BUSCADOR DE TAREAS
+             */
+
+            item(key = "search") {
+
+                OutlinedTextField(
+
+                    value = searchQuery,
+
+                    onValueChange = {
+
+                        searchQuery = it
+                    },
+
+                    modifier = Modifier.fillMaxWidth(),
+
+                    label = {
+
+                        Text("Buscar tarea")
+                    },
+
+                    placeholder = {
+
+                        Text("Escribe el nombre de una tarea")
+                    },
+
+                    singleLine = true,
+
+                    shape = RoundedCornerShape(16.dp),
+
+                    trailingIcon = {
+
+                        if (searchQuery.isNotEmpty()) {
+
+                            TextButton(
+                                onClick = {
+
+                                    searchQuery = ""
+                                }
+                            ) {
+
+                                Text("Limpiar")
+                            }
+                        }
+                    }
+                )
+            }
+
+            /*
+             * FILTROS DE CATEGORÍAS
+             */
+
+            item(key = "category_filters") {
+
+                Row(
+
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(
+                            rememberScrollState()
+                        ),
+
+                    horizontalArrangement =
+                        Arrangement.spacedBy(8.dp)
+
+                ) {
+
+                    TaskFilter.entries.forEach { filter ->
+
+                        FilterChip(
+
+                            selected =
+                                selectedFilter == filter,
+
+                            onClick = {
+
+                                selectedFilter = filter
+                            },
+
+                            label = {
+
+                                Text(filter.label)
+                            }
+                        )
+                    }
+                }
+            }
+
+            /*
+             * MOSTRAR U OCULTAR COMPLETADAS
+             */
+
+            item(key = "status_filter") {
+
+                Row(
+
+                    modifier = Modifier.fillMaxWidth(),
+
+                    verticalAlignment =
+                        Alignment.CenterVertically
+
+                ) {
+
+                    FilterChip(
+
+                        selected = showCompleted,
+
+                        onClick = {
+
+                            showCompleted = !showCompleted
+                        },
+
+                        label = {
 
                             Text(
-                                text = getDateSectionTitle(date),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                                text = if (showCompleted) {
 
-                        items(
-                            items = tasksForDate,
-                            key = { task ->
-                                task.id
-                            }
-                        ) { task ->
+                                    "Ocultar completadas"
 
-                            TaskCard(
-                                task = task,
+                                } else {
 
-                                onCheckedChange = { checked ->
-
-                                    onTaskChecked(
-                                        task,
-                                        checked
-                                    )
-                                },
-
-                                onEditClick = {
-                                    onEditTask(task)
-                                },
-
-                                onDeleteClick = {
-                                    taskToDelete = task
+                                    "Mostrar completadas"
                                 }
                             )
                         }
-                    }
+                    )
 
-                    item {
-                        Spacer(
-                            modifier = Modifier.height(100.dp)
+                    Spacer(
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    Text(
+
+                        text = if (filteredTasks.size == 1) {
+
+                            "1 resultado"
+
+                        } else {
+
+                            "${filteredTasks.size} resultados"
+                        },
+
+                        style =
+                            MaterialTheme.typography.labelMedium,
+
+                        color = colors.onSurfaceVariant
+                    )
+                }
+            }
+
+            /*
+             * ESTADO VACÍO
+             */
+
+            if (filteredTasks.isEmpty()) {
+
+                item(key = "empty") {
+
+                    TasksEmptyState(
+
+                        hasSearch =
+                            searchQuery.isNotBlank(),
+
+                        hasTasks =
+                            tasks.isNotEmpty(),
+
+                        onAddTaskClick =
+                            onAddTaskClick,
+
+                        onClearFilters = {
+
+                            searchQuery = ""
+
+                            selectedFilter = TaskFilter.TODAS
+
+                            showCompleted = true
+                        }
+                    )
+                }
+
+            } else {
+
+                /*
+                 * LISTADO AGRUPADO POR FECHAS
+                 */
+
+                groupedTasks.forEach { (date, tasksForDate) ->
+
+                    item(key = "date_$date") {
+
+                        TaskDateHeader(
+                            date = date,
+
+                            pendingCount =
+                                tasksForDate.count {
+
+                                    !it.isCompleted
+                                },
+
+                            totalCount =
+                                tasksForDate.size
                         )
                     }
-                }
-                Spacer(
-                    modifier = Modifier.height(8.dp)
-                )
 
-                FilterChip(
-                    selected = showCompleted,
-                    onClick = {
-                        showCompleted = !showCompleted
-                    },
-                    label = {
-                        Text(
-                            if (showCompleted) {
-                                "✓ Ocultar completadas"
-                            } else {
-                                "✓ Mostrar completadas"
+                    items(
+                        items = tasksForDate,
+
+                        key = { task ->
+
+                            task.id
+                        }
+
+                    ) { task ->
+
+                        TaskCard(
+
+                            task = task,
+
+                            onCheckedChange = { checked ->
+
+                                onTaskChecked(
+                                    task,
+                                    checked
+                                )
+                            },
+
+                            onEditClick = {
+
+                                onEditTask(task)
+                            },
+
+                            onDeleteClick = {
+
+                                taskToDelete = task
                             }
                         )
                     }
-                )
+                }
             }
         }
     }
+
+    /*
+     * CONFIRMACIÓN PARA ELIMINAR UNA TAREA
+     */
 
     taskToDelete?.let { task ->
 
         AlertDialog(
+
             onDismissRequest = {
+
                 taskToDelete = null
             },
 
             title = {
+
                 Text("Eliminar tarea")
             },
 
             text = {
+
                 Text(
                     "¿Quieres eliminar \"${task.title}\"? " +
                             "Esta acción no se puede deshacer."
@@ -310,7 +563,11 @@ fun TasksScreen(
                         taskToDelete = null
                     }
                 ) {
-                    Text("Eliminar")
+
+                    Text(
+                        text = "Eliminar",
+                        color = colors.error
+                    )
                 }
             },
 
@@ -318,9 +575,11 @@ fun TasksScreen(
 
                 TextButton(
                     onClick = {
+
                         taskToDelete = null
                     }
                 ) {
+
                     Text("Cancelar")
                 }
             }
@@ -328,33 +587,413 @@ fun TasksScreen(
     }
 }
 
-private fun getDateSectionTitle(
-    date: LocalDate
-): String {
+/*
+ * RESUMEN GENERAL DE TAREAS
+ */
+
+@Composable
+private fun TasksSummary(
+    pendingCount: Int,
+    completedCount: Int
+) {
+
+    val colors = MaterialTheme.colorScheme
+
+    val isDark =
+        colors.background.luminance() < 0.5f
+
+    val successColor = if (isDark) {
+
+        MeriDarkSuccess
+
+    } else {
+
+        MeriSuccess
+    }
+
+    val successBackground = if (isDark) {
+
+        Color(0xFF293B30)
+
+    } else {
+
+        Color(0xFFE4F0E6)
+    }
+
+    Row(
+
+        modifier = Modifier.fillMaxWidth(),
+
+        horizontalArrangement =
+            Arrangement.spacedBy(12.dp)
+
+    ) {
+
+        TasksSummaryCard(
+
+            modifier = Modifier.weight(1f),
+
+            title = "Pendientes",
+
+            symbol = "○",
+
+            count = pendingCount,
+
+            backgroundColor =
+                colors.primaryContainer,
+
+            contentColor =
+                colors.onPrimaryContainer
+        )
+
+        TasksSummaryCard(
+
+            modifier = Modifier.weight(1f),
+
+            title = "Completadas",
+
+            symbol = "✓",
+
+            count = completedCount,
+
+            backgroundColor =
+                successBackground,
+
+            contentColor =
+                successColor
+        )
+    }
+}
+
+/*
+ * TARJETA INDIVIDUAL DE ESTADÍSTICAS
+ */
+
+@Composable
+private fun TasksSummaryCard(
+    modifier: Modifier = Modifier,
+    title: String,
+    symbol: String,
+    count: Int,
+    backgroundColor: Color,
+    contentColor: Color
+) {
+
+    Card(
+
+        modifier = modifier,
+
+        shape = RoundedCornerShape(20.dp),
+
+        colors = CardDefaults.cardColors(
+
+            containerColor = backgroundColor,
+
+            contentColor = contentColor
+        )
+
+    ) {
+
+        Column(
+
+            modifier = Modifier.padding(16.dp),
+
+            verticalArrangement =
+                Arrangement.spacedBy(4.dp)
+
+        ) {
+
+            Text(
+                text = symbol,
+
+                style =
+                    MaterialTheme.typography.headlineSmall,
+
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = count.toString(),
+
+                style =
+                    MaterialTheme.typography.headlineLarge,
+
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = title,
+
+                style =
+                    MaterialTheme.typography.titleSmall
+            )
+        }
+    }
+}
+
+/*
+ * ENCABEZADO PARA CADA FECHA
+ */
+
+@Composable
+private fun TaskDateHeader(
+    date: LocalDate,
+    pendingCount: Int,
+    totalCount: Int
+) {
+
+    val colors = MaterialTheme.colorScheme
 
     val today = LocalDate.now()
-    val tomorrow = today.plusDays(1)
 
-    return when {
+    val formatter =
+        DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
-        date == today ->
+    val isOverdue =
+
+        date.isBefore(today) && pendingCount > 0
+
+    val sectionTitle = when {
+
+        date == today -> {
+
             "Hoy"
+        }
 
-        date == tomorrow ->
+        date == today.plusDays(1) -> {
+
             "Mañana"
+        }
 
-        date.isBefore(today) ->
-            "Atrasada · ${
-                date.format(
-                    DateTimeFormatter.ofPattern("dd/MM/yyyy")
-                )
-            }"
+        isOverdue -> {
 
-        else ->
-            "Próxima · ${
-                date.format(
-                    DateTimeFormatter.ofPattern("dd/MM/yyyy")
-                )
-            }"
+            "Atrasadas · ${date.format(formatter)}"
+        }
+
+        date.isBefore(today) -> {
+
+            "Completadas · ${date.format(formatter)}"
+        }
+
+        else -> {
+
+            "Próximas · ${date.format(formatter)}"
+        }
+    }
+
+    Column(
+
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+
+        verticalArrangement =
+            Arrangement.spacedBy(4.dp)
+
+    ) {
+
+        Row(
+
+            modifier = Modifier.fillMaxWidth(),
+
+            verticalAlignment =
+                Alignment.CenterVertically
+
+        ) {
+
+            Text(
+
+                text = sectionTitle,
+
+                modifier = Modifier.weight(1f),
+
+                style =
+                    MaterialTheme.typography.titleMedium,
+
+                fontWeight = FontWeight.Bold,
+
+                color = if (isOverdue) {
+
+                    colors.error
+
+                } else {
+
+                    colors.onBackground
+                }
+            )
+
+            Text(
+
+                text = if (totalCount == 1) {
+
+                    "1 tarea"
+
+                } else {
+
+                    "$totalCount tareas"
+                },
+
+                style =
+                    MaterialTheme.typography.labelMedium,
+
+                color =
+                    colors.onSurfaceVariant
+            )
+        }
+
+        Text(
+
+            text = if (pendingCount == 1) {
+
+                "1 pendiente"
+
+            } else {
+
+                "$pendingCount pendientes"
+            },
+
+            style =
+                MaterialTheme.typography.bodySmall,
+
+            color = if (isOverdue) {
+
+                colors.error
+
+            } else {
+
+                colors.onSurfaceVariant
+            }
+        )
+    }
+}
+
+/*
+ * MENSAJE CUANDO NO HAY RESULTADOS
+ */
+
+@Composable
+private fun TasksEmptyState(
+    hasSearch: Boolean,
+    hasTasks: Boolean,
+    onAddTaskClick: () -> Unit,
+    onClearFilters: () -> Unit
+) {
+
+    val colors = MaterialTheme.colorScheme
+
+    val title = when {
+
+        hasSearch -> "No hay resultados"
+
+        !hasTasks -> "Todavía no tienes tareas"
+
+        else -> "No hay tareas con estos filtros"
+    }
+
+    val description = when {
+
+        hasSearch -> {
+
+            "Prueba buscando con otras palabras."
+        }
+
+        !hasTasks -> {
+
+            "Agrega tu primera tarea y comienza a organizar tu día."
+        }
+
+        else -> {
+
+            "Cambia los filtros para encontrar tus tareas."
+        }
+    }
+
+    Card(
+
+        modifier = Modifier.fillMaxWidth(),
+
+        shape = RoundedCornerShape(20.dp),
+
+        colors = CardDefaults.cardColors(
+
+            containerColor = colors.surfaceVariant
+        )
+
+    ) {
+
+        Column(
+
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+
+            horizontalAlignment =
+                Alignment.CenterHorizontally,
+
+            verticalArrangement =
+                Arrangement.spacedBy(10.dp)
+
+        ) {
+
+            Text(
+
+                text = if (hasSearch || hasTasks) {
+
+                    "⌕"
+
+                } else {
+
+                    "🌷"
+                },
+
+                style =
+                    MaterialTheme.typography.displaySmall,
+
+                color = colors.primary
+            )
+
+            Text(
+
+                text = title,
+
+                style =
+                    MaterialTheme.typography.titleMedium,
+
+                color = colors.onSurface,
+
+                textAlign = TextAlign.Center
+            )
+
+            Text(
+
+                text = description,
+
+                style =
+                    MaterialTheme.typography.bodyMedium,
+
+                color = colors.onSurfaceVariant,
+
+                textAlign = TextAlign.Center
+            )
+
+            if (hasTasks) {
+
+                TextButton(
+                    onClick = onClearFilters
+                ) {
+
+                    Text("Ver todas las tareas")
+                }
+
+            } else {
+
+                TextButton(
+                    onClick = onAddTaskClick
+                ) {
+
+                    Text("Crear mi primera tarea")
+                }
+            }
+        }
     }
 }
