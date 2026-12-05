@@ -7,8 +7,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
@@ -39,6 +37,7 @@ import com.cris.meriagenda.ui.theme.MeriAgendaTheme
 import com.cris.meriagenda.widgets.TodayWidget
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import com.cris.meriagenda.ui.components.MeriBottomBar
 
 class MainActivity : ComponentActivity() {
 
@@ -167,72 +166,23 @@ class MainActivity : ComponentActivity() {
 
                         if (currentRoute in mainRoutes) {
 
-                            NavigationBar {
+                            MeriBottomBar(
+                                currentRoute = currentRoute,
 
-                                val destinations = listOf(
+                                onNavigate = { route ->
 
-                                    Triple(
-                                        "today",
-                                        "Hoy",
-                                        "🏠"
-                                    ),
+                                    navController.navigate(route) {
 
-                                    Triple(
-                                        "tasks",
-                                        "Tareas",
-                                        "📋"
-                                    ),
-
-                                    Triple(
-                                        "calendar",
-                                        "Calendario",
-                                        "📅"
-                                    ),
-
-                                    Triple(
-                                        "settings",
-                                        "Ajustes",
-                                        "⚙️"
-                                    )
-                                )
-
-                                destinations.forEach {
-                                        (route, label, icon) ->
-
-                                    NavigationBarItem(
-
-                                        selected =
-                                            currentRoute == route,
-
-                                        onClick = {
-
-                                            if (currentRoute != route) {
-
-                                                navController.navigate(
-                                                    route
-                                                ) {
-
-                                                    popUpTo("today") {
-                                                        saveState = true
-                                                    }
-
-                                                    launchSingleTop = true
-
-                                                    restoreState = true
-                                                }
-                                            }
-                                        },
-
-                                        icon = {
-                                            Text(icon)
-                                        },
-
-                                        label = {
-                                            Text(label)
+                                        popUpTo("today") {
+                                            saveState = true
                                         }
-                                    )
+
+                                        launchSingleTop = true
+
+                                        restoreState = true
+                                    }
                                 }
-                            }
+                            )
                         }
                     }
 
