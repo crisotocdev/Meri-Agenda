@@ -1,34 +1,66 @@
 package com.cris.meriagenda.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.CardDefaults
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.cris.meriagenda.data.model.Task
 import com.cris.meriagenda.data.model.TaskCategory
 import com.cris.meriagenda.data.model.TaskPriority
 import com.cris.meriagenda.data.model.TaskRecurrence
+import com.cris.meriagenda.ui.theme.MeriSchool
+import com.cris.meriagenda.ui.theme.MeriSchoolContainer
+import com.cris.meriagenda.ui.theme.MeriUniversity
+import com.cris.meriagenda.ui.theme.MeriUniversityContainer
+import com.cris.meriagenda.ui.theme.MeriPriorityNormal
+import com.cris.meriagenda.ui.theme.MeriPriorityImportant
+import com.cris.meriagenda.ui.theme.MeriPriorityUrgent
+import com.cris.meriagenda.ui.theme.MeriDarkPriorityNormal
+import com.cris.meriagenda.ui.theme.MeriDarkPriorityImportant
+import com.cris.meriagenda.ui.theme.MeriDarkPriorityUrgent
+import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.roundToInt
+
+/*
+ * PANTALLA PRINCIPAL: HOY
+ */
 
 @Composable
 fun TodayScreen(
@@ -38,79 +70,172 @@ fun TodayScreen(
     onTaskChecked: (Task, Boolean) -> Unit
 ) {
 
+    val colors = MaterialTheme.colorScheme
+
+    // ESTADÍSTICAS DEL DÍA
+
+    val totalTasks = tasks.size
+
+    val completedTasks = tasks
+        .filter { it.isCompleted }
+        .sortedBy { it.dueTime ?: LocalTime.MAX }
+
+    val pendingTasks = tasks
+        .filter { !it.isCompleted }
+        .sortedBy { it.dueTime ?: LocalTime.MAX }
+
+    val completedCount = completedTasks.size
+
+    val schoolCount = pendingTasks.count {
+        it.category == TaskCategory.COLEGIO
+    }
+
+    val universityCount = pendingTasks.count {
+        it.category == TaskCategory.UNIVERSIDAD
+    }
+
+    val progress = if (totalTasks > 0) {
+
+        completedCount.toFloat() / totalTasks
+
+    } else {
+
+        0f
+    }
+
     Scaffold(
+        containerColor = colors.background,
+
+        contentWindowInsets = WindowInsets(
+            0, 0, 0, 0
+        ),
+
         floatingActionButton = {
+
             ExtendedFloatingActionButton(
-                onClick = onAddTaskClick
+                onClick = onAddTaskClick,
+                containerColor = colors.primary,
+                contentColor = colors.onPrimary
             ) {
-                Text("＋ Nueva tarea")
+
+                Text(
+                    text = "＋ Nueva tarea",
+                    style = MaterialTheme.typography.labelLarge
+                )
             }
         }
+
     ) { innerPadding ->
 
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(innerPadding),
+
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = 20.dp,
+                bottom = 100.dp
+            ),
+
+            verticalArrangement =
+                Arrangement.spacedBy(14.dp)
         ) {
+
+            /*
+             * SALUDO Y FECHA
+             */
 
             item {
 
-                Spacer(
-                    modifier = Modifier.height(20.dp)
-                )
+                TodayHeader()
+            }
 
-                Text(
-                    text = "MERI AGENDA - CODIGO NUEVO 2026🌷",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
+            /*
+             * PROGRESO DIARIO
+             */
 
-                Text(
-                    text = "Estas son tus tareas para hoy",
-                    style = MaterialTheme.typography.bodyLarge
-                )
+            item {
 
-                Spacer(
-                    modifier = Modifier.height(20.dp)
+                DailyProgressCard(
+                    totalTasks = totalTasks,
+                    completedCount = completedCount,
+                    progress = progress
                 )
+            }
 
-                Text(
-                    text = "Hoy",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
+            /*
+             * RESUMEN DE CATEGORÍAS
+             */
+
+            item {
+
+                CategorySummary(
+                    schoolCount = schoolCount,
+                    universityCount = universityCount
                 )
+            }
 
-                TextButton(
-                    onClick = onViewTasksClick
+            /*
+             * TÍTULO DE PENDIENTES
+             */
+
+            item {
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+
+                    verticalAlignment =
+                        Alignment.CenterVertically
                 ) {
-                    Text("Ver todas las tareas →")
+
+                    Text(
+                        text = "Tus pendientes",
+
+                        modifier = Modifier.weight(1f),
+
+                        style =
+                            MaterialTheme.typography.titleLarge,
+
+                        color = colors.onBackground
+                    )
+
+                    TextButton(
+                        onClick = onViewTasksClick
+                    ) {
+
+                        Text("Ver todas →")
+                    }
                 }
             }
 
-            if (tasks.isEmpty()) {
+            /*
+             * LISTADO DE TAREAS PENDIENTES
+             */
+
+            if (pendingTasks.isEmpty()) {
 
                 item {
-                    Text(
-                        text = "No tienes tareas pendientes para hoy 🎉",
-                        style = MaterialTheme.typography.bodyLarge
+
+                    EmptyTasksCard(
+                        allCompleted = totalTasks > 0
                     )
                 }
 
             } else {
 
                 items(
-                    items = tasks,
-                    key = { task ->
-                        task.id
-                    }
+                    items = pendingTasks,
+                    key = { task -> task.id }
+
                 ) { task ->
 
                     TaskCard(
                         task = task,
+
                         onCheckedChange = { checked ->
+
                             onTaskChecked(
                                 task,
                                 checked
@@ -120,14 +245,443 @@ fun TodayScreen(
                 }
             }
 
-            item {
-                Spacer(
-                    modifier = Modifier.height(100.dp)
-                )
+            /*
+             * TAREAS COMPLETADAS
+             */
+
+            if (completedTasks.isNotEmpty()) {
+
+                item {
+
+                    Spacer(
+                        modifier = Modifier.height(8.dp)
+                    )
+
+                    Text(
+                        text =
+                            "Completadas ($completedCount)",
+
+                        style =
+                            MaterialTheme.typography.titleLarge,
+
+                        color = colors.onBackground
+                    )
+                }
+
+                items(
+                    items = completedTasks,
+                    key = { task -> task.id }
+
+                ) { task ->
+
+                    TaskCard(
+                        task = task,
+
+                        onCheckedChange = { checked ->
+
+                            onTaskChecked(
+                                task,
+                                checked
+                            )
+                        }
+                    )
+                }
             }
         }
     }
 }
+
+/*
+ * ENCABEZADO DE LA PANTALLA
+ */
+
+@Composable
+private fun TodayHeader() {
+
+    val colors = MaterialTheme.colorScheme
+
+    val locale = Locale.forLanguageTag("es-PE")
+
+    val dateFormatter = DateTimeFormatter.ofPattern(
+        "EEEE, d 'de' MMMM",
+        locale
+    )
+
+    val todayText = LocalDate.now()
+        .format(dateFormatter)
+        .replaceFirstChar {
+            it.titlecase(locale)
+        }
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+
+        Text(
+            text = todayText,
+
+            style = MaterialTheme.typography.bodyMedium,
+
+            color = colors.onSurfaceVariant
+        )
+
+        Text(
+            text = "¡Hola, Meri! 🌷",
+
+            style =
+                MaterialTheme.typography.headlineLarge,
+
+            color = colors.onBackground
+        )
+
+        Text(
+            text = "Cada pequeño avance cuenta.",
+
+            style = MaterialTheme.typography.bodyLarge,
+
+            color = colors.onSurfaceVariant
+        )
+    }
+}
+
+/*
+ * TARJETA DE PROGRESO DIARIO
+ */
+
+@Composable
+private fun DailyProgressCard(
+    totalTasks: Int,
+    completedCount: Int,
+    progress: Float
+) {
+
+    val colors = MaterialTheme.colorScheme
+
+    val percentage =
+        (progress * 100).roundToInt()
+
+    val message = when {
+
+        totalTasks == 0 ->
+            "Un buen día para organizarte."
+
+        completedCount == totalTasks ->
+            "¡Lo lograste! Terminaste tus tareas."
+
+        percentage >= 50 ->
+            "¡Vas muy bien, Meri!"
+
+        else ->
+            "Sigue avanzando a tu ritmo."
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+
+        shape = RoundedCornerShape(24.dp),
+
+        colors = CardDefaults.cardColors(
+            containerColor = colors.primaryContainer,
+            contentColor = colors.onPrimaryContainer
+        )
+    ) {
+
+        Column(
+            modifier = Modifier.padding(20.dp),
+
+            verticalArrangement =
+                Arrangement.spacedBy(12.dp)
+        ) {
+
+            Text(
+                text = "Tu progreso de hoy",
+
+                style =
+                    MaterialTheme.typography.titleMedium
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+
+                verticalAlignment =
+                    Alignment.CenterVertically
+            ) {
+
+                Text(
+                    text = "$percentage%",
+
+                    modifier = Modifier.weight(1f),
+
+                    style =
+                        MaterialTheme.typography.displayMedium,
+
+                    fontWeight = FontWeight.Bold
+                )
+
+                Column(
+                    horizontalAlignment = Alignment.End
+                ) {
+
+                    Text(
+                        text = "$completedCount de $totalTasks",
+
+                        style =
+                            MaterialTheme.typography.titleMedium
+                    )
+
+                    Text(
+                        text = "Tareas completadas",
+
+                        style =
+                            MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+
+            LinearProgressIndicator(
+                progress = { progress },
+
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(9.dp)
+                    .clip(RoundedCornerShape(50)),
+
+                color = colors.primary,
+
+                trackColor =
+                    colors.onPrimaryContainer.copy(
+                        alpha = 0.15f
+                    )
+            )
+
+            Text(
+                text = message,
+
+                style =
+                    MaterialTheme.typography.bodyMedium
+            )
+        }
+    }
+}
+
+/*
+ * RESUMEN DE COLEGIO Y UNIVERSIDAD
+ */
+
+@Composable
+private fun CategorySummary(
+    schoolCount: Int,
+    universityCount: Int
+) {
+
+    val isDark =
+        MaterialTheme.colorScheme.background
+            .luminance() < 0.5f
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+
+        horizontalArrangement =
+            Arrangement.spacedBy(12.dp)
+    ) {
+
+        CategorySummaryCard(
+            modifier = Modifier.weight(1f),
+
+            title = "Colegio",
+
+            icon = "🏫",
+
+            count = schoolCount,
+
+            backgroundColor = if (isDark) {
+                Color(0xFF263C50)
+            } else {
+                MeriSchoolContainer
+            },
+
+            contentColor = if (isDark) {
+                Color(0xFFBBDDF8)
+            } else {
+                MeriSchool
+            }
+        )
+
+        CategorySummaryCard(
+            modifier = Modifier.weight(1f),
+
+            title = "Universidad",
+
+            icon = "🎓",
+
+            count = universityCount,
+
+            backgroundColor = if (isDark) {
+                Color(0xFF703650)
+            } else {
+                MeriUniversityContainer
+            },
+
+            contentColor = if (isDark) {
+                Color(0xFFFFD8E8)
+            } else {
+                MeriUniversity
+            }
+        )
+    }
+}
+
+/*
+ * TARJETA INDIVIDUAL DE CATEGORÍA
+ */
+
+@Composable
+private fun CategorySummaryCard(
+    modifier: Modifier = Modifier,
+    title: String,
+    icon: String,
+    count: Int,
+    backgroundColor: Color,
+    contentColor: Color
+) {
+
+    Card(
+        modifier = modifier,
+
+        shape = RoundedCornerShape(20.dp),
+
+        colors = CardDefaults.cardColors(
+            containerColor = backgroundColor,
+            contentColor = contentColor
+        )
+    ) {
+
+        Column(
+            modifier = Modifier.padding(16.dp),
+
+            verticalArrangement =
+                Arrangement.spacedBy(4.dp)
+        ) {
+
+            Text(
+                text = icon,
+
+                style =
+                    MaterialTheme.typography.headlineSmall
+            )
+
+            Text(
+                text = count.toString(),
+
+                style =
+                    MaterialTheme.typography.headlineLarge,
+
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = title,
+
+                style =
+                    MaterialTheme.typography.titleMedium
+            )
+
+            Text(
+                text = if (count == 1) {
+                    "Pendiente"
+                } else {
+                    "Pendientes"
+                },
+
+                style =
+                    MaterialTheme.typography.bodySmall
+            )
+        }
+    }
+}
+
+/*
+ * MENSAJE CUANDO NO HAY PENDIENTES
+ */
+
+@Composable
+private fun EmptyTasksCard(
+    allCompleted: Boolean
+) {
+
+    val colors = MaterialTheme.colorScheme
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+
+        shape = RoundedCornerShape(20.dp),
+
+        colors = CardDefaults.cardColors(
+            containerColor = colors.surfaceVariant
+        )
+    ) {
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+
+            horizontalAlignment =
+                Alignment.CenterHorizontally,
+
+            verticalArrangement =
+                Arrangement.spacedBy(8.dp)
+        ) {
+
+            Text(
+                text = if (allCompleted) {
+                    "🎉"
+                } else {
+                    "🌷"
+                },
+
+                style =
+                    MaterialTheme.typography.displaySmall
+            )
+
+            Text(
+                text = if (allCompleted) {
+                    "¡Excelente trabajo, Meri!"
+                } else {
+                    "Un día tranquilo"
+                },
+
+                style =
+                    MaterialTheme.typography.titleMedium,
+
+                color = colors.onSurface
+            )
+
+            Text(
+                text = if (allCompleted) {
+                    "Has completado todas tus tareas de hoy."
+                } else {
+                    "No tienes tareas pendientes para hoy."
+                },
+
+                style =
+                    MaterialTheme.typography.bodyMedium,
+
+                color = colors.onSurfaceVariant,
+
+                textAlign =
+                    androidx.compose.ui.text.style.TextAlign.Center
+            )
+        }
+    }
+}
+
+/*
+ * NUEVO DISEÑO DE TARJETAS DE TAREAS
+ *
+ * Conservamos los mismos parámetros para mantener
+ * la compatibilidad con las otras pantallas.
+ */
 
 @Composable
 fun TaskCard(
@@ -137,182 +691,301 @@ fun TaskCard(
     onDeleteClick: (() -> Unit)? = null
 ) {
 
+    val colors = MaterialTheme.colorScheme
+
+    val isDark =
+        colors.background.luminance() < 0.5f
+
     val timeFormatter =
         DateTimeFormatter.ofPattern("HH:mm")
 
-    val cardColor = when (task.priority) {
+    val timeText =
+        task.dueTime?.format(timeFormatter)
+            ?: "Sin hora"
 
-        TaskPriority.NORMAL ->
-            MaterialTheme.colorScheme.surfaceVariant
+    val categoryText = when (task.category) {
 
-        TaskPriority.IMPORTANTE ->
-            MaterialTheme.colorScheme.tertiaryContainer
+        TaskCategory.COLEGIO ->
+            "Colegio"
 
-        TaskPriority.URGENTE ->
-            MaterialTheme.colorScheme.errorContainer
+        TaskCategory.UNIVERSIDAD ->
+            "Universidad"
     }
 
-    val borderColor = when (task.priority) {
+    val priorityColor = when (task.priority) {
 
-        TaskPriority.NORMAL ->
-            MaterialTheme.colorScheme.outlineVariant
+        TaskPriority.NORMAL -> {
 
-        TaskPriority.IMPORTANTE ->
-            MaterialTheme.colorScheme.tertiary
+            if (isDark) {
+                MeriDarkPriorityNormal
+            } else {
+                MeriPriorityNormal
+            }
+        }
 
-        TaskPriority.URGENTE ->
-            MaterialTheme.colorScheme.error
+        TaskPriority.IMPORTANTE -> {
+
+            if (isDark) {
+                MeriDarkPriorityImportant
+            } else {
+                MeriPriorityImportant
+            }
+        }
+
+        TaskPriority.URGENTE -> {
+
+            if (isDark) {
+                MeriDarkPriorityUrgent
+            } else {
+                MeriPriorityUrgent
+            }
+        }
     }
 
-    val priorityTextColor = when (task.priority) {
+    val priorityText = when (task.priority) {
 
         TaskPriority.NORMAL ->
-            MaterialTheme.colorScheme.onSurfaceVariant
+            "● Normal"
 
         TaskPriority.IMPORTANTE ->
-            MaterialTheme.colorScheme.onTertiaryContainer
+            "★ Importante"
 
         TaskPriority.URGENTE ->
-            MaterialTheme.colorScheme.error
+            "⚠ Urgente"
+    }
+
+    val accentColor = if (task.isCompleted) {
+
+        colors.outline
+
+    } else {
+
+        priorityColor
     }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
 
+        shape = RoundedCornerShape(16.dp),
+
         colors = CardDefaults.cardColors(
-            containerColor = cardColor
+            containerColor = if (task.isCompleted) {
+                colors.surfaceVariant
+            } else {
+                colors.surface
+            },
+
+            contentColor = colors.onSurface
         ),
 
         border = BorderStroke(
-            width = 2.dp,
-            color = borderColor
+            width = 1.dp,
+
+            color = colors.outline.copy(
+                alpha = 0.25f
+            )
+        ),
+
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 1.dp
         )
     ) {
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-
-            verticalAlignment = Alignment.CenterVertically
+                .height(IntrinsicSize.Min)
         ) {
 
-            Checkbox(
-                checked = task.isCompleted,
-                onCheckedChange = onCheckedChange
+            /*
+             * BARRA LATERAL DE PRIORIDAD
+             */
+
+            Box(
+                modifier = Modifier
+                    .width(5.dp)
+                    .fillMaxHeight()
+                    .background(accentColor)
             )
+
+            /*
+             * CONTENIDO PRINCIPAL
+             */
 
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 8.dp)
+                    .padding(
+                        top = 12.dp,
+                        bottom = 12.dp,
+                        end = 12.dp
+                    )
             ) {
 
-                Text(
-                    text = when (task.category) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
 
-                        TaskCategory.COLEGIO ->
-                            "🏫 Colegio"
+                    verticalAlignment =
+                        Alignment.CenterVertically
+                ) {
 
-                        TaskCategory.UNIVERSIDAD ->
-                            "🎓 Universidad"
-                    },
-                    style = MaterialTheme.typography.labelMedium
-                )
+                    Checkbox(
+                        checked = task.isCompleted,
 
-                Text(
-                    text = task.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium
-                )
-
-                task.dueTime?.let { time ->
-
-                    Text(
-                        text = "🕐 ${time.format(timeFormatter)}",
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-
-                Spacer(
-                    modifier = Modifier.height(4.dp)
-                )
-
-                Text(
-                    text = when (task.priority) {
-
-                        TaskPriority.NORMAL ->
-                            "● Normal"
-
-                        TaskPriority.IMPORTANTE ->
-                            "★ Importante"
-
-                        TaskPriority.URGENTE ->
-                            "⚠ Urgente"
-                    },
-
-                    style = MaterialTheme.typography.labelMedium,
-
-                    color = priorityTextColor,
-
-                    fontWeight =
-                        if (task.priority == TaskPriority.NORMAL) {
-                            FontWeight.Normal
-                        } else {
-                            FontWeight.Bold
-                        }
-                )
-
-// NUEVO: INDICADOR DE REPETICIÓN
-
-                if (task.recurrence != TaskRecurrence.NINGUNA) {
-
-                    Spacer(
-                        modifier = Modifier.height(4.dp)
+                        onCheckedChange = onCheckedChange
                     )
 
-                    Text(
-                        text = when (task.recurrence) {
+                    Column(
+                        modifier = Modifier.weight(1f),
 
-                            TaskRecurrence.DIARIA ->
-                                "↻ Repetición diaria"
-
-                            TaskRecurrence.SEMANAL ->
-                                "↻ Repetición semanal"
-
-                            TaskRecurrence.MENSUAL ->
-                                "↻ Repetición mensual"
-
-                            TaskRecurrence.NINGUNA ->
-                                ""
-                        },
-
-                        style = MaterialTheme.typography.labelMedium,
-
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-
-            Column(
-                horizontalAlignment = Alignment.End
-            ) {
-
-                if (onEditClick != null) {
-
-                    TextButton(
-                        onClick = onEditClick
+                        verticalArrangement =
+                            Arrangement.spacedBy(5.dp)
                     ) {
-                        Text("Editar")
+
+                        // NOMBRE DE LA TAREA
+
+                        Text(
+                            text = task.title,
+
+                            style =
+                                MaterialTheme.typography.titleMedium,
+
+                            color = if (task.isCompleted) {
+
+                                colors.onSurfaceVariant
+
+                            } else {
+
+                                colors.onSurface
+                            },
+
+                            textDecoration =
+                                if (task.isCompleted) {
+                                    TextDecoration.LineThrough
+                                } else {
+                                    TextDecoration.None
+                                }
+                        )
+
+                        // CATEGORÍA Y HORARIO
+
+                        Text(
+                            text = "$categoryText · $timeText",
+
+                            style =
+                                MaterialTheme.typography.bodySmall,
+
+                            color = colors.onSurfaceVariant
+                        )
+
+                        // ETIQUETA DE PRIORIDAD
+
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+
+                            color = accentColor.copy(
+                                alpha = 0.12f
+                            )
+                        ) {
+
+                            Text(
+                                text = if (task.isCompleted) {
+                                    "Completada"
+                                } else {
+                                    priorityText
+                                },
+
+                                modifier = Modifier.padding(
+                                    horizontal = 8.dp,
+                                    vertical = 4.dp
+                                ),
+
+                                style =
+                                    MaterialTheme.typography.labelSmall,
+
+                                color = if (task.isCompleted) {
+
+                                    colors.onSurfaceVariant
+
+                                } else {
+
+                                    priorityColor
+                                }
+                            )
+                        }
+
+                        /*
+                         * INDICADOR DE RECURRENCIA
+                         */
+
+                        if (
+                            task.recurrence !=
+                            TaskRecurrence.NINGUNA
+                        ) {
+
+                            Text(
+                                text = when (task.recurrence) {
+
+                                    TaskRecurrence.DIARIA ->
+                                        "↻ Repetición diaria"
+
+                                    TaskRecurrence.SEMANAL ->
+                                        "↻ Repetición semanal"
+
+                                    TaskRecurrence.MENSUAL ->
+                                        "↻ Repetición mensual"
+
+                                    TaskRecurrence.NINGUNA ->
+                                        ""
+                                },
+
+                                style =
+                                    MaterialTheme.typography.labelMedium,
+
+                                color = colors.primary
+                            )
+                        }
                     }
                 }
 
-                if (onDeleteClick != null) {
+                /*
+                 * BOTONES DE EDITAR Y ELIMINAR
+                 */
 
-                    TextButton(
-                        onClick = onDeleteClick
+                if (
+                    onEditClick != null ||
+                    onDeleteClick != null
+                ) {
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+
+                        horizontalArrangement =
+                            Arrangement.End
                     ) {
-                        Text("Eliminar")
+
+                        if (onEditClick != null) {
+
+                            TextButton(
+                                onClick = onEditClick
+                            ) {
+
+                                Text("Editar")
+                            }
+                        }
+
+                        if (onDeleteClick != null) {
+
+                            TextButton(
+                                onClick = onDeleteClick
+                            ) {
+
+                                Text(
+                                    text = "Eliminar",
+                                    color = colors.error
+                                )
+                            }
+                        }
                     }
                 }
             }
