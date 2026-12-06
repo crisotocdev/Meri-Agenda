@@ -1,6 +1,7 @@
 package com.cris.meriagenda.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -35,23 +37,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.cris.meriagenda.R
 import com.cris.meriagenda.data.model.Task
 import com.cris.meriagenda.data.model.TaskCategory
 import com.cris.meriagenda.data.model.TaskPriority
 import com.cris.meriagenda.data.model.TaskRecurrence
+import com.cris.meriagenda.ui.theme.MeriDarkPriorityImportant
+import com.cris.meriagenda.ui.theme.MeriDarkPriorityNormal
+import com.cris.meriagenda.ui.theme.MeriDarkPriorityUrgent
+import com.cris.meriagenda.ui.theme.MeriPriorityImportant
+import com.cris.meriagenda.ui.theme.MeriPriorityNormal
+import com.cris.meriagenda.ui.theme.MeriPriorityUrgent
 import com.cris.meriagenda.ui.theme.MeriSchool
 import com.cris.meriagenda.ui.theme.MeriSchoolContainer
 import com.cris.meriagenda.ui.theme.MeriUniversity
 import com.cris.meriagenda.ui.theme.MeriUniversityContainer
-import com.cris.meriagenda.ui.theme.MeriPriorityNormal
-import com.cris.meriagenda.ui.theme.MeriPriorityImportant
-import com.cris.meriagenda.ui.theme.MeriPriorityUrgent
-import com.cris.meriagenda.ui.theme.MeriDarkPriorityNormal
-import com.cris.meriagenda.ui.theme.MeriDarkPriorityImportant
-import com.cris.meriagenda.ui.theme.MeriDarkPriorityUrgent
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -59,6 +65,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /*
+ * MERI AGENDA
  * PANTALLA PRINCIPAL: HOY
  */
 
@@ -72,7 +79,9 @@ fun TodayScreen(
 
     val colors = MaterialTheme.colorScheme
 
-    // ESTADÍSTICAS DEL DÍA
+    /*
+     * ESTADÍSTICAS DEL DÍA
+     */
 
     val totalTasks = tasks.size
 
@@ -95,13 +104,14 @@ fun TodayScreen(
     }
 
     val progress = if (totalTasks > 0) {
-
         completedCount.toFloat() / totalTasks
-
     } else {
-
         0f
     }
+
+    /*
+     * ESTRUCTURA PRINCIPAL
+     */
 
     Scaffold(
         containerColor = colors.background,
@@ -117,7 +127,6 @@ fun TodayScreen(
                 containerColor = colors.primary,
                 contentColor = colors.onPrimary
             ) {
-
                 Text(
                     text = "＋ Nueva tarea",
                     style = MaterialTheme.typography.labelLarge
@@ -139,16 +148,14 @@ fun TodayScreen(
                 bottom = 100.dp
             ),
 
-            verticalArrangement =
-                Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
 
             /*
-             * SALUDO Y FECHA
+             * SALUDO, FECHA Y MY MELODY
              */
 
             item {
-
                 TodayHeader()
             }
 
@@ -157,7 +164,6 @@ fun TodayScreen(
              */
 
             item {
-
                 DailyProgressCard(
                     totalTasks = totalTasks,
                     completedCount = completedCount,
@@ -170,7 +176,6 @@ fun TodayScreen(
              */
 
             item {
-
                 CategorySummary(
                     schoolCount = schoolCount,
                     universityCount = universityCount
@@ -185,26 +190,19 @@ fun TodayScreen(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-
-                    verticalAlignment =
-                        Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
 
                     Text(
                         text = "Tus pendientes",
-
                         modifier = Modifier.weight(1f),
-
-                        style =
-                            MaterialTheme.typography.titleLarge,
-
+                        style = MaterialTheme.typography.titleLarge,
                         color = colors.onBackground
                     )
 
                     TextButton(
                         onClick = onViewTasksClick
                     ) {
-
                         Text("Ver todas →")
                     }
                 }
@@ -217,7 +215,6 @@ fun TodayScreen(
             if (pendingTasks.isEmpty()) {
 
                 item {
-
                     EmptyTasksCard(
                         allCompleted = totalTasks > 0
                     )
@@ -228,18 +225,13 @@ fun TodayScreen(
                 items(
                     items = pendingTasks,
                     key = { task -> task.id }
-
                 ) { task ->
 
                     TaskCard(
                         task = task,
 
                         onCheckedChange = { checked ->
-
-                            onTaskChecked(
-                                task,
-                                checked
-                            )
+                            onTaskChecked(task, checked)
                         }
                     )
                 }
@@ -258,12 +250,8 @@ fun TodayScreen(
                     )
 
                     Text(
-                        text =
-                            "Completadas ($completedCount)",
-
-                        style =
-                            MaterialTheme.typography.titleLarge,
-
+                        text = "Completadas ($completedCount)",
+                        style = MaterialTheme.typography.titleLarge,
                         color = colors.onBackground
                     )
                 }
@@ -271,18 +259,13 @@ fun TodayScreen(
                 items(
                     items = completedTasks,
                     key = { task -> task.id }
-
                 ) { task ->
 
                     TaskCard(
                         task = task,
 
                         onCheckedChange = { checked ->
-
-                            onTaskChecked(
-                                task,
-                                checked
-                            )
+                            onTaskChecked(task, checked)
                         }
                     )
                 }
@@ -293,6 +276,8 @@ fun TodayScreen(
 
 /*
  * ENCABEZADO DE LA PANTALLA
+ *
+ * Fecha, saludo personalizado y mascota.
  */
 
 @Composable
@@ -313,33 +298,59 @@ private fun TodayHeader() {
             it.titlecase(locale)
         }
 
-    Column(
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+
+        verticalAlignment = Alignment.CenterVertically,
+
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
 
-        Text(
-            text = todayText,
+        /*
+         * TEXTOS DEL ENCABEZADO
+         * Lado izquierdo
+         */
 
-            style = MaterialTheme.typography.bodyMedium,
+        Column(
+            modifier = Modifier.weight(1f),
 
-            color = colors.onSurfaceVariant
-        )
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
 
-        Text(
-            text = "¡Hola, Meri! 🌷",
+            Text(
+                text = todayText,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant
+            )
 
-            style =
-                MaterialTheme.typography.headlineLarge,
+            Text(
+                text = "¡Hola, Meri! 🌷",
+                style = MaterialTheme.typography.headlineLarge,
+                color = colors.onBackground
+            )
 
-            color = colors.onBackground
-        )
+            Text(
+                text = "Cada pequeño avance cuenta.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.onSurfaceVariant
+            )
+        }
 
-        Text(
-            text = "Cada pequeño avance cuenta.",
+        /*
+         * MY MELODY CON SU AGENDA
+         * Lado derecho
+         */
 
-            style = MaterialTheme.typography.bodyLarge,
+        Image(
+            painter = painterResource(
+                id = R.drawable.meri_melody_agenda
+            ),
 
-            color = colors.onSurfaceVariant
+            contentDescription = "My Melody con su agenda floral",
+
+            modifier = Modifier.size(110.dp),
+
+            contentScale = ContentScale.Fit
         )
     }
 }
@@ -357,8 +368,7 @@ private fun DailyProgressCard(
 
     val colors = MaterialTheme.colorScheme
 
-    val percentage =
-        (progress * 100).roundToInt()
+    val percentage = (progress * 100).roundToInt()
 
     val message = when {
 
@@ -389,22 +399,18 @@ private fun DailyProgressCard(
         Column(
             modifier = Modifier.padding(20.dp),
 
-            verticalArrangement =
-                Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
 
             Text(
                 text = "Tu progreso de hoy",
-
-                style =
-                    MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleMedium
             )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
 
-                verticalAlignment =
-                    Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically
             ) {
 
                 Text(
@@ -412,8 +418,7 @@ private fun DailyProgressCard(
 
                     modifier = Modifier.weight(1f),
 
-                    style =
-                        MaterialTheme.typography.displayMedium,
+                    style = MaterialTheme.typography.displayMedium,
 
                     fontWeight = FontWeight.Bold
                 )
@@ -425,15 +430,13 @@ private fun DailyProgressCard(
                     Text(
                         text = "$completedCount de $totalTasks",
 
-                        style =
-                            MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleMedium
                     )
 
                     Text(
                         text = "Tareas completadas",
 
-                        style =
-                            MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
             }
@@ -448,17 +451,15 @@ private fun DailyProgressCard(
 
                 color = colors.primary,
 
-                trackColor =
-                    colors.onPrimaryContainer.copy(
-                        alpha = 0.15f
-                    )
+                trackColor = colors.onPrimaryContainer.copy(
+                    alpha = 0.15f
+                )
             )
 
             Text(
                 text = message,
 
-                style =
-                    MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium
             )
         }
     }
@@ -475,15 +476,17 @@ private fun CategorySummary(
 ) {
 
     val isDark =
-        MaterialTheme.colorScheme.background
-            .luminance() < 0.5f
+        MaterialTheme.colorScheme.background.luminance() < 0.5f
 
     Row(
         modifier = Modifier.fillMaxWidth(),
 
-        horizontalArrangement =
-            Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+
+        /*
+         * TARJETA DE COLEGIO
+         */
 
         CategorySummaryCard(
             modifier = Modifier.weight(1f),
@@ -506,6 +509,10 @@ private fun CategorySummary(
                 MeriSchool
             }
         )
+
+        /*
+         * TARJETA DE UNIVERSIDAD
+         */
 
         CategorySummaryCard(
             modifier = Modifier.weight(1f),
@@ -559,22 +566,19 @@ private fun CategorySummaryCard(
         Column(
             modifier = Modifier.padding(16.dp),
 
-            verticalArrangement =
-                Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
 
             Text(
                 text = icon,
 
-                style =
-                    MaterialTheme.typography.headlineSmall
+                style = MaterialTheme.typography.headlineSmall
             )
 
             Text(
                 text = count.toString(),
 
-                style =
-                    MaterialTheme.typography.headlineLarge,
+                style = MaterialTheme.typography.headlineLarge,
 
                 fontWeight = FontWeight.Bold
             )
@@ -582,8 +586,7 @@ private fun CategorySummaryCard(
             Text(
                 text = title,
 
-                style =
-                    MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleMedium
             )
 
             Text(
@@ -593,15 +596,14 @@ private fun CategorySummaryCard(
                     "Pendientes"
                 },
 
-                style =
-                    MaterialTheme.typography.bodySmall
+                style = MaterialTheme.typography.bodySmall
             )
         }
     }
 }
 
 /*
- * MENSAJE CUANDO NO HAY PENDIENTES
+ * MENSAJE CUANDO NO HAY TAREAS PENDIENTES
  */
 
 @Composable
@@ -626,11 +628,9 @@ private fun EmptyTasksCard(
                 .fillMaxWidth()
                 .padding(24.dp),
 
-            horizontalAlignment =
-                Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.CenterHorizontally,
 
-            verticalArrangement =
-                Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
 
             Text(
@@ -640,8 +640,7 @@ private fun EmptyTasksCard(
                     "🌷"
                 },
 
-                style =
-                    MaterialTheme.typography.displaySmall
+                style = MaterialTheme.typography.displaySmall
             )
 
             Text(
@@ -651,8 +650,7 @@ private fun EmptyTasksCard(
                     "Un día tranquilo"
                 },
 
-                style =
-                    MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium,
 
                 color = colors.onSurface
             )
@@ -664,23 +662,21 @@ private fun EmptyTasksCard(
                     "No tienes tareas pendientes para hoy."
                 },
 
-                style =
-                    MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium,
 
                 color = colors.onSurfaceVariant,
 
-                textAlign =
-                    androidx.compose.ui.text.style.TextAlign.Center
+                textAlign = TextAlign.Center
             )
         }
     }
 }
 
 /*
- * NUEVO DISEÑO DE TARJETAS DE TAREAS
+ * TARJETA REUTILIZABLE DE TAREAS
  *
- * Conservamos los mismos parámetros para mantener
- * la compatibilidad con las otras pantallas.
+ * Utilizada por Hoy, Tareas y Calendario.
+ * Conservamos sus parámetros originales.
  */
 
 @Composable
@@ -693,15 +689,16 @@ fun TaskCard(
 
     val colors = MaterialTheme.colorScheme
 
-    val isDark =
-        colors.background.luminance() < 0.5f
+    val isDark = colors.background.luminance() < 0.5f
 
-    val timeFormatter =
-        DateTimeFormatter.ofPattern("HH:mm")
+    val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
-    val timeText =
-        task.dueTime?.format(timeFormatter)
-            ?: "Sin hora"
+    val timeText = task.dueTime?.format(timeFormatter)
+        ?: "Sin hora"
+
+    /*
+     * NOMBRE DE LA CATEGORÍA
+     */
 
     val categoryText = when (task.category) {
 
@@ -711,6 +708,10 @@ fun TaskCard(
         TaskCategory.UNIVERSIDAD ->
             "Universidad"
     }
+
+    /*
+     * COLORES DE PRIORIDAD
+     */
 
     val priorityColor = when (task.priority) {
 
@@ -742,6 +743,10 @@ fun TaskCard(
         }
     }
 
+    /*
+     * TEXTO DE PRIORIDAD
+     */
+
     val priorityText = when (task.priority) {
 
         TaskPriority.NORMAL ->
@@ -755,13 +760,14 @@ fun TaskCard(
     }
 
     val accentColor = if (task.isCompleted) {
-
         colors.outline
-
     } else {
-
         priorityColor
     }
+
+    /*
+     * CONTENEDOR DE LA TARJETA
+     */
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -769,6 +775,7 @@ fun TaskCard(
         shape = RoundedCornerShape(16.dp),
 
         colors = CardDefaults.cardColors(
+
             containerColor = if (task.isCompleted) {
                 colors.surfaceVariant
             } else {
@@ -825,9 +832,14 @@ fun TaskCard(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
 
-                    verticalAlignment =
-                        Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+
+                    /*
+                     * CHECKBOX PARA COMPLETAR TAREAS
+                     */
 
                     Checkbox(
                         checked = task.isCompleted,
@@ -835,50 +847,53 @@ fun TaskCard(
                         onCheckedChange = onCheckedChange
                     )
 
+                    /*
+                     * INFORMACIÓN DE LA TAREA
+                     */
+
                     Column(
                         modifier = Modifier.weight(1f),
 
-                        verticalArrangement =
-                            Arrangement.spacedBy(5.dp)
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
 
-                        // NOMBRE DE LA TAREA
+                        /*
+                         * NOMBRE DE LA TAREA
+                         */
 
                         Text(
                             text = task.title,
 
-                            style =
-                                MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleMedium,
 
                             color = if (task.isCompleted) {
-
                                 colors.onSurfaceVariant
-
                             } else {
-
                                 colors.onSurface
                             },
 
-                            textDecoration =
-                                if (task.isCompleted) {
-                                    TextDecoration.LineThrough
-                                } else {
-                                    TextDecoration.None
-                                }
+                            textDecoration = if (task.isCompleted) {
+                                TextDecoration.LineThrough
+                            } else {
+                                TextDecoration.None
+                            }
                         )
 
-                        // CATEGORÍA Y HORARIO
+                        /*
+                         * CATEGORÍA Y HORARIO
+                         */
 
                         Text(
                             text = "$categoryText · $timeText",
 
-                            style =
-                                MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodySmall,
 
                             color = colors.onSurfaceVariant
                         )
 
-                        // ETIQUETA DE PRIORIDAD
+                        /*
+                         * ETIQUETA DE PRIORIDAD
+                         */
 
                         Surface(
                             shape = RoundedCornerShape(8.dp),
@@ -900,15 +915,11 @@ fun TaskCard(
                                     vertical = 4.dp
                                 ),
 
-                                style =
-                                    MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall,
 
                                 color = if (task.isCompleted) {
-
                                     colors.onSurfaceVariant
-
                                 } else {
-
                                     priorityColor
                                 }
                             )
@@ -919,8 +930,7 @@ fun TaskCard(
                          */
 
                         if (
-                            task.recurrence !=
-                            TaskRecurrence.NINGUNA
+                            task.recurrence != TaskRecurrence.NINGUNA
                         ) {
 
                             Text(
@@ -939,8 +949,7 @@ fun TaskCard(
                                         ""
                                 },
 
-                                style =
-                                    MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelMedium,
 
                                 color = colors.primary
                             )
@@ -960,8 +969,7 @@ fun TaskCard(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
 
-                        horizontalArrangement =
-                            Arrangement.End
+                        horizontalArrangement = Arrangement.End
                     ) {
 
                         if (onEditClick != null) {
@@ -982,6 +990,7 @@ fun TaskCard(
 
                                 Text(
                                     text = "Eliminar",
+
                                     color = colors.error
                                 )
                             }
