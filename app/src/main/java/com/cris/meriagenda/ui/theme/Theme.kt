@@ -2,6 +2,7 @@ package com.cris.meriagenda.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -16,7 +17,7 @@ import androidx.compose.ui.platform.LocalContext
  */
 
 /*
- * TEMA CLARO
+ * LAVANDA - TEMA CLARO ORIGINAL
  */
 
 private val LightColorScheme = lightColorScheme(
@@ -55,7 +56,7 @@ private val LightColorScheme = lightColorScheme(
 )
 
 /*
- * TEMA OSCURO
+ * LAVANDA - TEMA OSCURO ORIGINAL
  */
 
 private val DarkColorScheme = darkColorScheme(
@@ -94,7 +95,43 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 /*
- * TEMA PRINCIPAL DE MERI AGENDA
+ * OBTENER LA PALETA SELECCIONADA
+ */
+
+fun getAppColorScheme(
+    appTheme: AppTheme,
+    darkTheme: Boolean
+): ColorScheme {
+
+    return when (appTheme) {
+
+        AppTheme.LAVENDER -> {
+
+            if (darkTheme) {
+
+                DarkColorScheme
+
+            } else {
+
+                LightColorScheme
+            }
+        }
+
+        else -> {
+
+            alternativeColorScheme(
+                appTheme = appTheme,
+                darkTheme = darkTheme
+            )
+        }
+    }
+}
+
+/*
+ * TEMA ORIGINAL
+ *
+ * Conservamos esta función para mantener
+ * la compatibilidad con el código existente.
  */
 
 @Composable
@@ -108,7 +145,6 @@ fun MeriAgendaTheme(
 
         /*
          * COLORES DINÁMICOS DE ANDROID
-         * Desactivados por defecto.
          */
 
         dynamicColor &&
@@ -127,17 +163,54 @@ fun MeriAgendaTheme(
         }
 
         /*
-         * TEMA OSCURO PERSONALIZADO
+         * PALETA LAVANDA ORIGINAL
          */
 
-        darkTheme -> DarkColorScheme
+        else -> {
 
-        /*
-         * TEMA CLARO PERSONALIZADO
-         */
-
-        else -> LightColorScheme
+            getAppColorScheme(
+                appTheme = AppTheme.LAVENDER,
+                darkTheme = darkTheme
+            )
+        }
     }
+
+    MaterialTheme(
+        colorScheme = colorScheme,
+        typography = Typography,
+        content = content
+    )
+}
+
+/*
+ * NUEVO TEMA PERSONALIZABLE
+ *
+ * Permite seleccionar la paleta y el modo
+ * de apariencia de manera independiente.
+ */
+
+@Composable
+fun MeriAgendaTheme(
+    appTheme: AppTheme,
+    appearance: AppAppearance = AppAppearance.SYSTEM,
+    content: @Composable () -> Unit
+) {
+
+    val systemDarkTheme = isSystemInDarkTheme()
+
+    val darkTheme = when (appearance) {
+
+        AppAppearance.SYSTEM -> systemDarkTheme
+
+        AppAppearance.LIGHT -> false
+
+        AppAppearance.DARK -> true
+    }
+
+    val colorScheme = getAppColorScheme(
+        appTheme = appTheme,
+        darkTheme = darkTheme
+    )
 
     MaterialTheme(
         colorScheme = colorScheme,

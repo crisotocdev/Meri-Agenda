@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -27,17 +28,18 @@ import com.cris.meriagenda.data.local.TaskDatabase
 import com.cris.meriagenda.data.model.Task
 import com.cris.meriagenda.notifications.NotificationHelper
 import com.cris.meriagenda.notifications.ReminderScheduler
+import com.cris.meriagenda.ui.components.MeriBottomBar
 import com.cris.meriagenda.ui.screens.AddTaskScreen
 import com.cris.meriagenda.ui.screens.CalendarScreen
 import com.cris.meriagenda.ui.screens.EditTaskScreen
 import com.cris.meriagenda.ui.screens.SettingsScreen
 import com.cris.meriagenda.ui.screens.TasksScreen
 import com.cris.meriagenda.ui.screens.TodayScreen
+import com.cris.meriagenda.ui.theme.AppThemePreferences
 import com.cris.meriagenda.ui.theme.MeriAgendaTheme
 import com.cris.meriagenda.widgets.TodayWidget
-import kotlinx.coroutines.launch
 import java.time.LocalDate
-import com.cris.meriagenda.ui.components.MeriBottomBar
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -53,7 +55,9 @@ class MainActivity : ComponentActivity() {
         TaskDatabase.getDatabase(applicationContext)
     }
 
-    // RECIBIR SOLICITUDES DESDE EL WIDGET
+    /*
+     * RECIBIR SOLICITUDES DESDE EL WIDGET
+     */
 
     override fun onNewIntent(intent: Intent) {
 
@@ -83,10 +87,39 @@ class MainActivity : ComponentActivity() {
 
         setContent {
 
-            MeriAgendaTheme {
+            /*
+             * PERSONALIZACIÓN DE LA APLICACIÓN
+             *
+             * Leer y observar las preferencias de apariencia.
+             */
+
+            val appSettingsFlow = remember {
+                AppThemePreferences.observe(applicationContext)
+            }
+
+            val initialAppSettings = remember {
+                AppThemePreferences.read(applicationContext)
+            }
+
+            val appSettings by appSettingsFlow.collectAsState(
+                initial = initialAppSettings
+            )
+
+            /*
+             * APLICAR EL TEMA SELECCIONADO
+             */
+
+            MeriAgendaTheme(
+                appTheme = appSettings.theme,
+                appearance = appSettings.appearance
+            ) {
 
                 val coroutineScope =
                     rememberCoroutineScope()
+
+                /*
+                 * OBTENER LAS TAREAS DE ROOM
+                 */
 
                 val tasks by database
                     .taskDao()
@@ -95,7 +128,9 @@ class MainActivity : ComponentActivity() {
                         initial = emptyList()
                     )
 
-                // ACTUALIZAR WIDGET CUANDO CAMBIEN LAS TAREAS
+                /*
+                 * ACTUALIZAR WIDGET CUANDO CAMBIEN LAS TAREAS
+                 */
 
                 LaunchedEffect(tasks) {
 
@@ -104,7 +139,9 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                // COMPLETAR TAREAS DESDE CUALQUIER PANTALLA
+                /*
+                 * COMPLETAR TAREAS DESDE CUALQUIER PANTALLA
+                 */
 
                 val onTaskChecked: (Task, Boolean) -> Unit =
                     { task, checked ->
@@ -119,7 +156,9 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                // NAVEGACIÓN
+                /*
+                 * NAVEGACIÓN
+                 */
 
                 val navController =
                     rememberNavController()
@@ -130,7 +169,9 @@ class MainActivity : ComponentActivity() {
                 val currentRoute =
                     backStackEntry?.destination?.route
 
-                // ABRIR NUEVA TAREA DESDE EL WIDGET
+                /*
+                 * ABRIR NUEVA TAREA DESDE EL WIDGET
+                 */
 
                 LaunchedEffect(
                     quickAddRequested,
@@ -154,6 +195,10 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                /*
+                 * RUTAS PRINCIPALES
+                 */
+
                 val mainRoutes = setOf(
                     "today",
                     "tasks",
@@ -161,12 +206,18 @@ class MainActivity : ComponentActivity() {
                     "settings"
                 )
 
+                /*
+                 * ESTRUCTURA PRINCIPAL DE MERI AGENDA
+                 */
+
                 Scaffold(
+
                     bottomBar = {
 
                         if (currentRoute in mainRoutes) {
 
                             MeriBottomBar(
+
                                 currentRoute = currentRoute,
 
                                 onNavigate = { route ->
@@ -189,14 +240,19 @@ class MainActivity : ComponentActivity() {
                 ) { innerPadding ->
 
                     Box(
+
                         modifier = Modifier.padding(
                             innerPadding
                         )
+
                     ) {
 
                         NavHost(
+
                             navController = navController,
+
                             startDestination = "today"
+
                         ) {
 
                             /*
@@ -208,6 +264,7 @@ class MainActivity : ComponentActivity() {
                                 TodayScreen(
 
                                     tasks = tasks.filter {
+
                                         it.dueDate == LocalDate.now()
                                     },
 
@@ -223,6 +280,7 @@ class MainActivity : ComponentActivity() {
                                         navController.navigate(
                                             "tasks"
                                         ) {
+
                                             launchSingleTop = true
                                         }
                                     },
@@ -413,6 +471,7 @@ class MainActivity : ComponentActivity() {
 
                                 val taskToEdit =
                                     tasks.firstOrNull {
+
                                         it.id == taskId
                                     }
 
