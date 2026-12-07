@@ -6,10 +6,16 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -17,7 +23,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.updateAll
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -34,6 +42,7 @@ import com.cris.meriagenda.ui.screens.AddTaskScreen
 import com.cris.meriagenda.ui.screens.CalendarScreen
 import com.cris.meriagenda.ui.screens.EditTaskScreen
 import com.cris.meriagenda.ui.screens.SettingsScreen
+import com.cris.meriagenda.ui.screens.TaskDetailScreen
 import com.cris.meriagenda.ui.screens.TasksScreen
 import com.cris.meriagenda.ui.screens.TodayScreen
 import com.cris.meriagenda.ui.theme.AppThemePreferences
@@ -41,6 +50,16 @@ import com.cris.meriagenda.ui.theme.MeriAgendaTheme
 import com.cris.meriagenda.widgets.TodayWidget
 import java.time.LocalDate
 import kotlinx.coroutines.launch
+
+/*
+ * MERI AGENDA
+ *
+ * Actividad principal.
+ *
+ * Administración de navegación,
+ * persistencia, recordatorios, temas,
+ * widgets y detalles de tareas.
+ */
 
 class MainActivity : ComponentActivity() {
 
@@ -82,8 +101,6 @@ class MainActivity : ComponentActivity() {
          * SPLASH SCREEN PERSONALIZADA
          *
          * Meri y Cris ranita.
-         *
-         * Debe instalarse antes de super.onCreate().
          */
 
         installSplashScreen()
@@ -141,33 +158,46 @@ class MainActivity : ComponentActivity() {
                 appearance = appSettings.appearance
             ) {
 
-                val coroutineScope =
-                    rememberCoroutineScope()
+                val coroutineScope = rememberCoroutineScope()
 
                 /*
                  * OBTENER LAS TAREAS DE ROOM
+                 *
+                 * null significa que Room todavía
+                 * no ha entregado la primera lista.
                  */
 
-                val tasks by database
-                    .taskDao()
-                    .getAllTasks()
-                    .collectAsState(
-                        initial = emptyList()
-                    )
+                val tasksFlow = remember {
+
+                    database.taskDao().getAllTasks()
+                }
+
+                val loadedTasks: List<Task>? by
+                tasksFlow.collectAsState(initial = null)
+
+                val tasks = loadedTasks.orEmpty()
+
+                val isLoadingTasks = loadedTasks == null
 
                 /*
                  * ACTUALIZAR WIDGET CUANDO CAMBIEN LAS TAREAS
                  */
 
-                LaunchedEffect(tasks) {
+                LaunchedEffect(loadedTasks) {
 
-                    TodayWidget().updateAll(
-                        applicationContext
-                    )
+                    if (loadedTasks != null) {
+
+                        TodayWidget().updateAll(
+                            applicationContext
+                        )
+                    }
                 }
 
                 /*
                  * COMPLETAR TAREAS DESDE CUALQUIER PANTALLA
+                 *
+                 * Conservamos la lógica de recurrencias
+                 * y administración de recordatorios.
                  */
 
                 val onTaskChecked: (Task, Boolean) -> Unit =
@@ -187,14 +217,29 @@ class MainActivity : ComponentActivity() {
                  * CONTROLADOR DE NAVEGACIÓN
                  */
 
-                val navController =
-                    rememberNavController()
+                val navController = rememberNavController()
 
                 val backStackEntry by
                 navController.currentBackStackEntryAsState()
 
                 val currentRoute =
                     backStackEntry?.destination?.route
+
+                /*
+                 * NUEVO: ABRIR DETALLES DE UNA TAREA
+                 *
+                 * Se reutiliza desde Hoy, Tareas y Calendario.
+                 */
+
+                val onTaskClick: (Task) -> Unit = { task ->
+
+                    navController.navigate(
+                        "detail/${task.id}"
+                    ) {
+
+                        launchSingleTop = true
+                    }
+                }
 
                 /*
                  * ABRIR NUEVA TAREA DESDE EL WIDGET
@@ -244,7 +289,6 @@ class MainActivity : ComponentActivity() {
                         if (currentRoute in mainRoutes) {
 
                             MeriBottomBar(
-
                                 currentRoute = currentRoute,
 
                                 onNavigate = { route ->
@@ -268,19 +312,12 @@ class MainActivity : ComponentActivity() {
                 ) { innerPadding ->
 
                     Box(
-
-                        modifier = Modifier.padding(
-                            innerPadding
-                        )
-
+                        modifier = Modifier.padding(innerPadding)
                     ) {
 
                         NavHost(
-
                             navController = navController,
-
                             startDestination = "today"
-
                         ) {
 
                             /*
@@ -292,15 +329,12 @@ class MainActivity : ComponentActivity() {
                                 TodayScreen(
 
                                     tasks = tasks.filter {
-
                                         it.dueDate == LocalDate.now()
                                     },
 
                                     onAddTaskClick = {
 
-                                        navController.navigate(
-                                            "add"
-                                        )
+                                        navController.navigate("add")
                                     },
 
                                     onViewTasksClick = {
@@ -311,7 +345,9 @@ class MainActivity : ComponentActivity() {
                                         }
                                     },
 
-                                    onTaskChecked = onTaskChecked
+                                    onTaskChecked = onTaskChecked,
+
+                                    onTaskClick = onTaskClick
                                 )
                             }
 
@@ -329,17 +365,13 @@ class MainActivity : ComponentActivity() {
 
                                         if (!navController.popBackStack()) {
 
-                                            navController.navigate(
-                                                "today"
-                                            )
+                                            navController.navigate("today")
                                         }
                                     },
 
                                     onAddTaskClick = {
 
-                                        navController.navigate(
-                                            "add"
-                                        )
+                                        navController.navigate("add")
                                     },
 
                                     onTaskChecked = onTaskChecked,
@@ -364,7 +396,9 @@ class MainActivity : ComponentActivity() {
                                                 .taskDao()
                                                 .deleteTask(task)
                                         }
-                                    }
+                                    },
+
+                                    onTaskClick = onTaskClick
                                 )
                             }
 
@@ -385,7 +419,9 @@ class MainActivity : ComponentActivity() {
                                         navController.navigate(
                                             "add?date=$selectedDate"
                                         )
-                                    }
+                                    },
+
+                                    onTaskClick = onTaskClick
                                 )
                             }
 
@@ -418,10 +454,9 @@ class MainActivity : ComponentActivity() {
 
                             ) { entry ->
 
-                                val dateText =
-                                    entry.arguments
-                                        ?.getString("date")
-                                        .orEmpty()
+                                val dateText = entry.arguments
+                                    ?.getString("date")
+                                    .orEmpty()
 
                                 val initialDate = try {
 
@@ -456,15 +491,13 @@ class MainActivity : ComponentActivity() {
                                              * GUARDAR TAREA EN ROOM
                                              */
 
-                                            val newTaskId =
-                                                database
-                                                    .taskDao()
-                                                    .insertTask(task)
+                                            val newTaskId = database
+                                                .taskDao()
+                                                .insertTask(task)
 
-                                            val savedTask =
-                                                task.copy(
-                                                    id = newTaskId
-                                                )
+                                            val savedTask = task.copy(
+                                                id = newTaskId
+                                            )
 
                                             /*
                                              * PROGRAMAR RECORDATORIO
@@ -479,6 +512,84 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                 )
+                            }
+
+                            /*
+                             * NUEVA PANTALLA:
+                             * DETALLES DE UNA TAREA
+                             */
+
+                            composable(
+
+                                route = "detail/{taskId}",
+
+                                arguments = listOf(
+
+                                    navArgument("taskId") {
+
+                                        type = NavType.LongType
+                                    }
+                                )
+
+                            ) { entry ->
+
+                                val taskId = entry.arguments
+                                    ?.getLong("taskId")
+
+                                val selectedTask = tasks.firstOrNull {
+
+                                    it.id == taskId
+                                }
+
+                                when {
+
+                                    selectedTask != null -> {
+
+                                        TaskDetailScreen(
+
+                                            task = selectedTask,
+
+                                            onBack = {
+
+                                                navController.popBackStack()
+                                            },
+
+                                            onEditClick = {
+
+                                                navController.navigate(
+                                                    "edit/${selectedTask.id}"
+                                                ) {
+
+                                                    launchSingleTop = true
+                                                }
+                                            },
+
+                                            onTaskChecked = { checked ->
+
+                                                onTaskChecked(
+                                                    selectedTask,
+                                                    checked
+                                                )
+                                            }
+                                        )
+                                    }
+
+                                    isLoadingTasks -> {
+
+                                        TaskLoadingScreen()
+                                    }
+
+                                    else -> {
+
+                                        TaskNotFoundScreen(
+
+                                            onBack = {
+
+                                                navController.popBackStack()
+                                            }
+                                        )
+                                    }
+                                }
                             }
 
                             /*
@@ -499,64 +610,148 @@ class MainActivity : ComponentActivity() {
 
                             ) { entry ->
 
-                                val taskId =
-                                    entry.arguments
-                                        ?.getLong("taskId")
+                                val taskId = entry.arguments
+                                    ?.getLong("taskId")
 
-                                val taskToEdit =
-                                    tasks.firstOrNull {
+                                val taskToEdit = tasks.firstOrNull {
 
-                                        it.id == taskId
-                                    }
+                                    it.id == taskId
+                                }
 
-                                if (taskToEdit != null) {
+                                when {
 
-                                    EditTaskScreen(
+                                    taskToEdit != null -> {
 
-                                        task = taskToEdit,
+                                        EditTaskScreen(
 
-                                        onBack = {
+                                            task = taskToEdit,
 
-                                            navController.popBackStack()
-                                        },
+                                            onBack = {
 
-                                        onSave = { updatedTask ->
+                                                navController.popBackStack()
+                                            },
 
-                                            coroutineScope.launch {
+                                            onSave = { updatedTask ->
 
-                                                /*
-                                                 * ACTUALIZAR ROOM
-                                                 */
+                                                coroutineScope.launch {
 
-                                                database
-                                                    .taskDao()
-                                                    .updateTask(
+                                                    /*
+                                                     * ACTUALIZAR ROOM
+                                                     */
+
+                                                    database
+                                                        .taskDao()
+                                                        .updateTask(
+                                                            updatedTask
+                                                        )
+
+                                                    /*
+                                                     * ACTUALIZAR RECORDATORIO
+                                                     */
+
+                                                    ReminderScheduler.scheduleReminder(
+                                                        applicationContext,
                                                         updatedTask
                                                     )
 
-                                                /*
-                                                 * ACTUALIZAR RECORDATORIO
-                                                 */
+                                                    /*
+                                                     * REGRESAR A LA PANTALLA
+                                                     * DESDE LA QUE SE EDITÓ.
+                                                     */
 
-                                                ReminderScheduler.scheduleReminder(
-                                                    applicationContext,
-                                                    updatedTask
-                                                )
+                                                    navController.popBackStack()
+                                                }
+                                            }
+                                        )
+                                    }
+
+                                    isLoadingTasks -> {
+
+                                        TaskLoadingScreen()
+                                    }
+
+                                    else -> {
+
+                                        TaskNotFoundScreen(
+
+                                            onBack = {
 
                                                 navController.popBackStack()
                                             }
-                                        }
-                                    )
-
-                                } else {
-
-                                    Text("Cargando tarea...")
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+/*
+ * PANTALLA DE CARGA
+ */
+
+@Composable
+private fun TaskLoadingScreen() {
+
+    Box(
+
+        modifier = Modifier.fillMaxSize(),
+
+        contentAlignment = Alignment.Center
+    ) {
+
+        Text(
+            text = "Cargando tarea...",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/*
+ * PANTALLA PARA TAREAS NO DISPONIBLES
+ */
+
+@Composable
+private fun TaskNotFoundScreen(
+    onBack: () -> Unit
+) {
+
+    Column(
+
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+
+        horizontalAlignment = Alignment.CenterHorizontally,
+
+        verticalArrangement = Arrangement.spacedBy(
+            12.dp,
+            Alignment.CenterVertically
+        )
+    ) {
+
+        Text(
+            text = "Tarea no disponible",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+
+        Text(
+            text = "Es posible que esta tarea haya sido eliminada.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        TextButton(
+            onClick = onBack
+        ) {
+
+            Text("← Volver")
         }
     }
 }

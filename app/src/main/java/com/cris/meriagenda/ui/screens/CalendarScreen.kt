@@ -58,20 +58,21 @@ import java.util.Locale
 
 /*
  * MERI AGENDA
- * Pantalla de calendario mensual
+ * Pantalla de calendario mensual.
+ *
+ * Incluye acceso a los detalles de las tareas.
  */
 
 @Composable
 fun CalendarScreen(
     tasks: List<Task>,
     onTaskChecked: (Task, Boolean) -> Unit,
-    onAddTaskClick: (LocalDate) -> Unit
+    onAddTaskClick: (LocalDate) -> Unit,
+    onTaskClick: ((Task) -> Unit)? = null
 ) {
 
     val colors = MaterialTheme.colorScheme
-
     val today = LocalDate.now()
-
     val locale = Locale.forLanguageTag("es-PE")
 
     /*
@@ -79,40 +80,31 @@ fun CalendarScreen(
      */
 
     var selectedDateText by rememberSaveable {
-
         mutableStateOf(today.toString())
     }
 
-    val selectedDate =
-        LocalDate.parse(selectedDateText)
-
-    val currentMonth =
-        YearMonth.from(selectedDate)
+    val selectedDate = LocalDate.parse(selectedDateText)
+    val currentMonth = YearMonth.from(selectedDate)
 
     /*
      * AGRUPAR TAREAS POR FECHA
      */
 
     val tasksByDate = tasks.groupBy {
-
         it.dueDate
     }
 
-    val selectedDateTasks =
-        tasksByDate[selectedDate]
-            .orEmpty()
-            .sortedBy {
-
-                it.dueTime ?: LocalTime.MAX
-            }
+    val selectedDateTasks = tasksByDate[selectedDate]
+        .orEmpty()
+        .sortedBy {
+            it.dueTime ?: LocalTime.MAX
+        }
 
     val pendingCount = selectedDateTasks.count {
-
         !it.isCompleted
     }
 
     val completedCount = selectedDateTasks.count {
-
         it.isCompleted
     }
 
@@ -120,36 +112,24 @@ fun CalendarScreen(
      * COLORES DE CATEGORÍAS
      */
 
-    val isDark =
-        colors.background.luminance() < 0.5f
+    val isDark = colors.background.luminance() < 0.5f
 
     val schoolColor = if (isDark) {
-
         Color(0xFFBBDDF8)
-
     } else {
-
         MeriSchool
     }
 
     val universityColor = if (isDark) {
-
         Color(0xFFF0A9DC)
-
     } else {
-
         MeriUniversity
     }
 
-    /*
-     * FORMATO DE LA FECHA SELECCIONADA
-     */
-
-    val selectedDateFormatter =
-        DateTimeFormatter.ofPattern(
-            "d 'de' MMMM",
-            locale
-        )
+    val selectedDateFormatter = DateTimeFormatter.ofPattern(
+        "d 'de' MMMM",
+        locale
+    )
 
     val selectedDateTitle =
         selectedDate.format(selectedDateFormatter)
@@ -159,7 +139,6 @@ fun CalendarScreen(
      */
 
     LazyColumn(
-
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background),
@@ -171,9 +150,7 @@ fun CalendarScreen(
             bottom = 24.dp
         ),
 
-        verticalArrangement =
-            Arrangement.spacedBy(14.dp)
-
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
 
         /*
@@ -183,26 +160,18 @@ fun CalendarScreen(
         item(key = "calendar_header") {
 
             Column(
-                verticalArrangement =
-                    Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
 
                 Text(
                     text = "Mi calendario",
-
-                    style =
-                        MaterialTheme.typography.headlineLarge,
-
+                    style = MaterialTheme.typography.headlineLarge,
                     color = colors.onBackground
                 )
 
                 Text(
-                    text =
-                        "Organiza tus días con tranquilidad.",
-
-                    style =
-                        MaterialTheme.typography.bodyMedium,
-
+                    text = "Organiza tus días con tranquilidad.",
+                    style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant
                 )
             }
@@ -215,41 +184,32 @@ fun CalendarScreen(
         item(key = "monthly_calendar") {
 
             MonthlyCalendarCard(
-
                 currentMonth = currentMonth,
-
                 selectedDate = selectedDate,
-
                 today = today,
-
                 tasksByDate = tasksByDate,
-
                 schoolColor = schoolColor,
-
                 universityColor = universityColor,
 
                 onPreviousMonth = {
 
-                    selectedDateText =
-                        currentMonth
-                            .minusMonths(1)
-                            .atDay(1)
-                            .toString()
+                    selectedDateText = currentMonth
+                        .minusMonths(1)
+                        .atDay(1)
+                        .toString()
                 },
 
                 onNextMonth = {
 
-                    selectedDateText =
-                        currentMonth
-                            .plusMonths(1)
-                            .atDay(1)
-                            .toString()
+                    selectedDateText = currentMonth
+                        .plusMonths(1)
+                        .atDay(1)
+                        .toString()
                 },
 
                 onDateSelected = { date ->
 
-                    selectedDateText =
-                        date.toString()
+                    selectedDateText = date.toString()
                 }
             )
         }
@@ -261,24 +221,16 @@ fun CalendarScreen(
         item(key = "selected_date_header") {
 
             Row(
-
                 modifier = Modifier.fillMaxWidth(),
-
-                verticalAlignment =
-                    Alignment.CenterVertically
-
+                verticalAlignment = Alignment.CenterVertically
             ) {
 
                 Column(
-
                     modifier = Modifier.weight(1f),
-
-                    verticalArrangement =
-                        Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
 
                     Text(
-
                         text = when {
 
                             selectedDate == today ->
@@ -291,36 +243,28 @@ fun CalendarScreen(
                                 selectedDateTitle
                         },
 
-                        style =
-                            MaterialTheme.typography.titleLarge,
-
+                        style = MaterialTheme.typography.titleLarge,
                         color = colors.onBackground
                     )
 
                     Text(
+                        text = if (selectedDateTasks.size == 1) {
 
-                        text =
-                            if (selectedDateTasks.size == 1) {
+                            "1 tarea programada"
 
-                                "1 tarea programada"
+                        } else {
 
-                            } else {
+                            "${selectedDateTasks.size} tareas programadas"
+                        },
 
-                                "${selectedDateTasks.size} tareas programadas"
-                            },
-
-                        style =
-                            MaterialTheme.typography.bodySmall,
-
+                        style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant
                     )
                 }
 
                 TextButton(
                     onClick = {
-
-                        selectedDateText =
-                            LocalDate.now().toString()
+                        selectedDateText = LocalDate.now().toString()
                     }
                 ) {
 
@@ -341,52 +285,29 @@ fun CalendarScreen(
             item(key = "daily_summary") {
 
                 Surface(
-
                     modifier = Modifier.fillMaxWidth(),
-
                     shape = RoundedCornerShape(12.dp),
-
                     color = colors.surfaceVariant
-
                 ) {
 
                     Row(
-
                         modifier = Modifier.padding(12.dp),
-
-                        horizontalArrangement =
-                            Arrangement.spacedBy(12.dp),
-
-                        verticalAlignment =
-                            Alignment.CenterVertically
-
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
 
                         Text(
-
-                            text =
-                                "$pendingCount pendientes",
-
+                            text = "$pendingCount pendientes",
                             modifier = Modifier.weight(1f),
-
-                            style =
-                                MaterialTheme.typography.labelMedium,
-
+                            style = MaterialTheme.typography.labelMedium,
                             color = colors.onSurfaceVariant
                         )
 
                         Text(
-
-                            text =
-                                "$completedCount completadas",
-
+                            text = "$completedCount completadas",
                             modifier = Modifier.weight(1f),
-
-                            style =
-                                MaterialTheme.typography.labelMedium,
-
+                            style = MaterialTheme.typography.labelMedium,
                             color = colors.primary,
-
                             textAlign = TextAlign.End
                         )
                     }
@@ -401,9 +322,7 @@ fun CalendarScreen(
         item(key = "add_task") {
 
             Button(
-
                 onClick = {
-
                     onAddTaskClick(selectedDate)
                 },
 
@@ -415,14 +334,11 @@ fun CalendarScreen(
                     horizontal = 16.dp,
                     vertical = 14.dp
                 )
-
             ) {
 
                 Text(
                     text = "＋ Nueva tarea para esta fecha",
-
-                    style =
-                        MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge
                 )
             }
         }
@@ -441,23 +357,25 @@ fun CalendarScreen(
         } else {
 
             items(
-
                 items = selectedDateTasks,
-
                 key = { task -> task.id }
-
             ) { task ->
 
                 TaskCard(
-
                     task = task,
 
                     onCheckedChange = { checked ->
 
-                        onTaskChecked(
-                            task,
-                            checked
-                        )
+                        onTaskChecked(task, checked)
+                    },
+
+                    /*
+                     * NUEVO: ABRIR DETALLES
+                     */
+
+                    onTaskClick = onTaskClick?.let { callback ->
+
+                        { callback(task) }
                     }
                 )
             }
@@ -483,60 +401,44 @@ private fun MonthlyCalendarCard(
 ) {
 
     val colors = MaterialTheme.colorScheme
-
     val locale = Locale.forLanguageTag("es-PE")
 
-    val monthFormatter =
-        DateTimeFormatter.ofPattern(
-            "MMMM yyyy",
-            locale
-        )
+    val monthFormatter = DateTimeFormatter.ofPattern(
+        "MMMM yyyy",
+        locale
+    )
 
-    val monthTitle =
-        currentMonth
-            .atDay(1)
-            .format(monthFormatter)
-            .replaceFirstChar {
+    val monthTitle = currentMonth
+        .atDay(1)
+        .format(monthFormatter)
+        .replaceFirstChar {
+            it.titlecase(locale)
+        }
 
-                it.titlecase(locale)
-            }
-
-    val calendarCells =
-        buildCalendarCells(currentMonth)
+    val calendarCells = buildCalendarCells(currentMonth)
 
     Card(
-
         modifier = Modifier.fillMaxWidth(),
-
         shape = RoundedCornerShape(24.dp),
 
         colors = CardDefaults.cardColors(
-
             containerColor = colors.surface,
-
             contentColor = colors.onSurface
         ),
 
         border = BorderStroke(
             width = 1.dp,
-
-            color =
-                colors.outline.copy(alpha = 0.25f)
+            color = colors.outline.copy(alpha = 0.25f)
         ),
 
         elevation = CardDefaults.cardElevation(
             defaultElevation = 1.dp
         )
-
     ) {
 
         Column(
-
             modifier = Modifier.padding(12.dp),
-
-            verticalArrangement =
-                Arrangement.spacedBy(6.dp)
-
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
 
             /*
@@ -544,68 +446,44 @@ private fun MonthlyCalendarCard(
              */
 
             Row(
-
                 modifier = Modifier.fillMaxWidth(),
-
-                verticalAlignment =
-                    Alignment.CenterVertically
-
+                verticalAlignment = Alignment.CenterVertically
             ) {
 
                 IconButton(
-
                     onClick = onPreviousMonth,
 
                     modifier = Modifier.semantics {
-
                         contentDescription = "Mes anterior"
                     }
-
                 ) {
 
                     Text(
-
                         text = "‹",
-
-                        style =
-                            MaterialTheme.typography.headlineLarge,
-
+                        style = MaterialTheme.typography.headlineLarge,
                         color = colors.primary
                     )
                 }
 
                 Text(
-
                     text = monthTitle,
-
                     modifier = Modifier.weight(1f),
-
-                    style =
-                        MaterialTheme.typography.titleLarge,
-
+                    style = MaterialTheme.typography.titleLarge,
                     color = colors.onSurface,
-
                     textAlign = TextAlign.Center
                 )
 
                 IconButton(
-
                     onClick = onNextMonth,
 
                     modifier = Modifier.semantics {
-
                         contentDescription = "Mes siguiente"
                     }
-
                 ) {
 
                     Text(
-
                         text = "›",
-
-                        style =
-                            MaterialTheme.typography.headlineLarge,
-
+                        style = MaterialTheme.typography.headlineLarge,
                         color = colors.primary
                     )
                 }
@@ -621,80 +499,57 @@ private fun MonthlyCalendarCard(
              * CUADRÍCULA DEL MES
              */
 
-            calendarCells
-                .chunked(7)
-                .forEach { week ->
+            calendarCells.chunked(7).forEach { week ->
 
-                    Row(
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
 
-                        modifier = Modifier.fillMaxWidth(),
+                    week.forEach { date ->
 
-                        horizontalArrangement =
-                            Arrangement.spacedBy(3.dp)
+                        if (date == null) {
 
-                    ) {
+                            Spacer(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(46.dp)
+                            )
 
-                        week.forEach { date ->
+                        } else {
 
-                            if (date == null) {
+                            CalendarDay(
+                                date = date,
+                                tasks = tasksByDate[date].orEmpty(),
+                                isToday = date == today,
+                                isSelected = date == selectedDate,
+                                schoolColor = schoolColor,
+                                universityColor = universityColor,
 
-                                Spacer(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(46.dp)
-                                )
+                                onClick = {
+                                    onDateSelected(date)
+                                },
 
-                            } else {
-
-                                CalendarDay(
-
-                                    date = date,
-
-                                    tasks =
-                                        tasksByDate[date].orEmpty(),
-
-                                    isToday =
-                                        date == today,
-
-                                    isSelected =
-                                        date == selectedDate,
-
-                                    schoolColor = schoolColor,
-
-                                    universityColor =
-                                        universityColor,
-
-                                    onClick = {
-
-                                        onDateSelected(date)
-                                    },
-
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(46.dp)
-                                )
-                            }
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(46.dp)
+                            )
                         }
                     }
                 }
+            }
 
             Spacer(
                 modifier = Modifier.height(4.dp)
             )
 
             HorizontalDivider(
-
-                color =
-                    colors.outline.copy(alpha = 0.2f)
+                color = colors.outline.copy(alpha = 0.2f)
             )
 
             Spacer(
                 modifier = Modifier.height(4.dp)
             )
-
-            /*
-             * LEYENDA DE CATEGORÍAS
-             */
 
             CalendarLegend(
                 schoolColor = schoolColor,
@@ -724,29 +579,18 @@ private fun WeekHeader() {
     )
 
     Row(
-
         modifier = Modifier.fillMaxWidth(),
-
-        horizontalArrangement =
-            Arrangement.spacedBy(3.dp)
-
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
 
         days.forEach { day ->
 
             Text(
-
                 text = day,
-
                 modifier = Modifier.weight(1f),
-
-                style =
-                    MaterialTheme.typography.labelSmall,
-
+                style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
-
                 color = colors.onSurfaceVariant,
-
                 textAlign = TextAlign.Center
             )
         }
@@ -770,21 +614,13 @@ private fun CalendarDay(
 ) {
 
     val colors = MaterialTheme.colorScheme
-
-    val isDark =
-        colors.background.luminance() < 0.5f
-
-    /*
-     * DETECTAR CATEGORÍAS
-     */
+    val isDark = colors.background.luminance() < 0.5f
 
     val hasSchoolTasks = tasks.any {
-
         it.category == TaskCategory.COLEGIO
     }
 
     val hasUniversityTasks = tasks.any {
-
         it.category == TaskCategory.UNIVERSIDAD
     }
 
@@ -793,20 +629,14 @@ private fun CalendarDay(
      */
 
     val containerColor = when {
-
         isSelected -> colors.primary
-
         isToday -> colors.primaryContainer
-
         else -> colors.surface
     }
 
     val textColor = when {
-
         isSelected -> colors.onPrimary
-
         isToday -> colors.onPrimaryContainer
-
         else -> colors.onSurface
     }
 
@@ -823,7 +653,7 @@ private fun CalendarDay(
     }
 
     /*
-     * COLORES CONTRASTANTES PARA LOS INDICADORES
+     * COLORES DE LOS INDICADORES
      */
 
     val schoolDotColor = if (isSelected) {
@@ -853,57 +683,39 @@ private fun CalendarDay(
     }
 
     Surface(
-
         modifier = modifier
             .clickable(
                 role = Role.Button,
                 onClick = onClick
             )
             .semantics {
-
                 selected = isSelected
             },
 
         shape = RoundedCornerShape(12.dp),
-
         color = containerColor,
-
         contentColor = textColor,
-
         border = border
-
     ) {
 
         Column(
-
             modifier = Modifier
                 .fillMaxSize()
                 .padding(3.dp),
 
-            horizontalAlignment =
-                Alignment.CenterHorizontally,
-
-            verticalArrangement =
-                Arrangement.Center
-
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
 
             Text(
-
                 text = date.dayOfMonth.toString(),
+                style = MaterialTheme.typography.bodyMedium,
 
-                style =
-                    MaterialTheme.typography.bodyMedium,
-
-                fontWeight =
-                    if (isSelected || isToday) {
-
-                        FontWeight.Bold
-
-                    } else {
-
-                        FontWeight.Normal
-                    },
+                fontWeight = if (isSelected || isToday) {
+                    FontWeight.Bold
+                } else {
+                    FontWeight.Normal
+                },
 
                 color = textColor
             )
@@ -917,15 +729,9 @@ private fun CalendarDay(
              */
 
             Row(
-
                 modifier = Modifier.height(6.dp),
-
-                horizontalArrangement =
-                    Arrangement.spacedBy(3.dp),
-
-                verticalAlignment =
-                    Alignment.CenterVertically
-
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
 
                 if (hasSchoolTasks) {
@@ -967,17 +773,12 @@ private fun CalendarLegend(
 ) {
 
     Row(
-
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp),
 
-        horizontalArrangement =
-            Arrangement.SpaceEvenly,
-
-        verticalAlignment =
-            Alignment.CenterVertically
-
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
     ) {
 
         LegendItem(
@@ -999,34 +800,20 @@ private fun LegendItem(
 ) {
 
     Row(
-
-        verticalAlignment =
-            Alignment.CenterVertically,
-
-        horizontalArrangement =
-            Arrangement.spacedBy(6.dp)
-
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
 
         Box(
-
             modifier = Modifier
                 .size(8.dp)
-                .background(
-                    color,
-                    CircleShape
-                )
+                .background(color, CircleShape)
         )
 
         Text(
-
             text = label,
-
-            style =
-                MaterialTheme.typography.labelMedium,
-
-            color =
-                MaterialTheme.colorScheme.onSurfaceVariant
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -1041,65 +828,42 @@ private fun CalendarEmptyState() {
     val colors = MaterialTheme.colorScheme
 
     Card(
-
         modifier = Modifier.fillMaxWidth(),
-
         shape = RoundedCornerShape(20.dp),
 
         colors = CardDefaults.cardColors(
-
             containerColor = colors.surfaceVariant
         )
-
     ) {
 
         Column(
-
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(24.dp),
 
-            horizontalAlignment =
-                Alignment.CenterHorizontally,
-
-            verticalArrangement =
-                Arrangement.spacedBy(10.dp)
-
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
 
             Icon(
-
                 painter = painterResource(
                     id = R.drawable.ic_nav_calendar
                 ),
-
                 contentDescription = null,
-
                 modifier = Modifier.size(40.dp),
-
                 tint = colors.primary
             )
 
             Text(
-
                 text = "Un día tranquilo",
-
-                style =
-                    MaterialTheme.typography.titleMedium,
-
+                style = MaterialTheme.typography.titleMedium,
                 color = colors.onSurface
             )
 
             Text(
-
-                text =
-                    "No tienes tareas programadas para esta fecha.",
-
-                style =
-                    MaterialTheme.typography.bodyMedium,
-
+                text = "No tienes tareas programadas para esta fecha.",
+                style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
-
                 textAlign = TextAlign.Center
             )
         }
@@ -1119,29 +883,21 @@ private fun buildCalendarCells(
 
     val firstDay = month.atDay(1)
 
-    val startOffset =
-        firstDay.dayOfWeek.value - 1
+    val startOffset = firstDay.dayOfWeek.value - 1
 
-    val daysInMonth =
-        month.lengthOfMonth()
+    val daysInMonth = month.lengthOfMonth()
 
-    val requiredCells =
-        startOffset + daysInMonth
+    val requiredCells = startOffset + daysInMonth
 
-    val totalCells =
-        ((requiredCells + 6) / 7) * 7
+    val totalCells = ((requiredCells + 6) / 7) * 7
 
     return List(totalCells) { index ->
 
-        val day =
-            index - startOffset + 1
+        val day = index - startOffset + 1
 
         if (day in 1..daysInMonth) {
-
             month.atDay(day)
-
         } else {
-
             null
         }
     }

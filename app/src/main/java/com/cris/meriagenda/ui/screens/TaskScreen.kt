@@ -45,15 +45,40 @@ import com.cris.meriagenda.ui.theme.MeriDarkSuccess
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.text.Normalizer
+import java.util.Locale
 
 /*
  * MERI AGENDA
  *
  * Pantalla principal de tareas.
  *
- * Incluye búsqueda por título y notas,
- * filtros y acceso a detalles.
+ * Incluye:
+ * - Búsqueda por título y notas.
+ * - Búsqueda con y sin tildes.
+ * - Filtros de categorías.
+ * - Acceso a detalles.
  */
+
+/*
+ * NORMALIZACIÓN DE TEXTO PARA BÚSQUEDAS
+ *
+ * Ignora mayúsculas, minúsculas y tildes.
+ * Conserva la letra ñ.
+ * No modifica la información guardada en Room.
+ */
+
+private fun normalizeSearchText(text: String): String {
+
+    return Normalizer
+        .normalize(text, Normalizer.Form.NFC)
+        .lowercase(Locale.ROOT)
+        .replace('á', 'a')
+        .replace('é', 'e')
+        .replace('í', 'i')
+        .replace('ó', 'o')
+        .replace('ú', 'u')
+}
 
 /*
  * FILTROS DE CATEGORÍAS
@@ -92,22 +117,18 @@ fun TasksScreen(
      */
 
     var selectedFilter by rememberSaveable {
-
         mutableStateOf(TaskFilter.TODAS)
     }
 
     var showCompleted by rememberSaveable {
-
         mutableStateOf(false)
     }
 
     var searchQuery by rememberSaveable {
-
         mutableStateOf("")
     }
 
     var taskToDelete by remember {
-
         mutableStateOf<Task?>(null)
     }
 
@@ -116,12 +137,10 @@ fun TasksScreen(
      */
 
     val pendingCount = tasks.count {
-
         !it.isCompleted
     }
 
     val completedCount = tasks.count {
-
         it.isCompleted
     }
 
@@ -136,7 +155,6 @@ fun TasksScreen(
         TaskFilter.COLEGIO -> {
 
             tasks.filter {
-
                 it.category == TaskCategory.COLEGIO
             }
         }
@@ -144,50 +162,39 @@ fun TasksScreen(
         TaskFilter.UNIVERSIDAD -> {
 
             tasks.filter {
-
                 it.category == TaskCategory.UNIVERSIDAD
             }
         }
     }
 
     /*
-     * PREPARAR TEXTO DE BÚSQUEDA
+     * NORMALIZAR TEXTO DE BÚSQUEDA
      */
 
-    val normalizedQuery = searchQuery.trim()
+    val normalizedQuery =
+        normalizeSearchText(searchQuery.trim())
 
     /*
      * FILTRAR POR ESTADO Y BÚSQUEDA
      *
-     * Ahora se buscan coincidencias tanto
-     * en el título como en las notas.
+     * Busca coincidencias en títulos y notas,
+     * independientemente de las tildes.
      */
 
     val filteredTasks = categoryFilteredTasks.filter { task ->
 
         val matchesStatus =
-
             showCompleted || !task.isCompleted
-
-        val matchesTitle =
-
-            task.title.contains(
-                other = normalizedQuery,
-                ignoreCase = true
-            )
-
-        val matchesNotes =
-
-            task.notes.contains(
-                other = normalizedQuery,
-                ignoreCase = true
-            )
 
         val matchesSearch =
 
             normalizedQuery.isEmpty() ||
-                    matchesTitle ||
-                    matchesNotes
+
+                    normalizeSearchText(task.title)
+                        .contains(normalizedQuery) ||
+
+                    normalizeSearchText(task.notes)
+                        .contains(normalizedQuery)
 
         matchesStatus && matchesSearch
     }
@@ -210,7 +217,6 @@ fun TasksScreen(
         )
 
         .groupBy {
-
             it.dueDate
         }
 
@@ -240,9 +246,7 @@ fun TasksScreen(
 
                 Text(
                     text = "＋ Nueva tarea",
-
-                    style =
-                        MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge
                 )
             }
         }
@@ -283,22 +287,17 @@ fun TasksScreen(
                     TextButton(
                         onClick = onBack
                     ) {
-
                         Text("← Hoy")
                     }
 
                     Text(
-
                         text = "Mis tareas",
-
                         style =
                             MaterialTheme.typography.headlineLarge,
-
                         color = colors.onBackground
                     )
 
                     Text(
-
                         text =
                             "Colegio y universidad en un solo lugar.",
 
@@ -317,17 +316,13 @@ fun TasksScreen(
             item(key = "summary") {
 
                 TasksSummary(
-
                     pendingCount = pendingCount,
-
                     completedCount = completedCount
                 )
             }
 
             /*
              * BUSCADOR DE TAREAS
-             *
-             * Incluye título y notas adicionales.
              */
 
             item(key = "search") {
@@ -337,19 +332,16 @@ fun TasksScreen(
                     value = searchQuery,
 
                     onValueChange = {
-
                         searchQuery = it
                     },
 
                     modifier = Modifier.fillMaxWidth(),
 
                     label = {
-
                         Text("Buscar tarea")
                     },
 
                     placeholder = {
-
                         Text("Buscar por título o notas")
                     },
 
@@ -360,7 +352,6 @@ fun TasksScreen(
                     supportingText = {
 
                         Text(
-
                             text =
                                 "Encuentra tareas por su nombre " +
                                         "o sus notas adicionales.",
@@ -379,12 +370,10 @@ fun TasksScreen(
                             TextButton(
 
                                 onClick = {
-
                                     searchQuery = ""
                                 }
 
                             ) {
-
                                 Text("Limpiar")
                             }
                         }
@@ -419,12 +408,10 @@ fun TasksScreen(
                                 selectedFilter == filter,
 
                             onClick = {
-
                                 selectedFilter = filter
                             },
 
                             label = {
-
                                 Text(filter.label)
                             }
                         )
@@ -452,14 +439,12 @@ fun TasksScreen(
                         selected = showCompleted,
 
                         onClick = {
-
                             showCompleted = !showCompleted
                         },
 
                         label = {
 
                             Text(
-
                                 text = if (showCompleted) {
 
                                     "Ocultar completadas"
@@ -541,7 +526,6 @@ fun TasksScreen(
 
                             pendingCount =
                                 tasksForDate.count {
-
                                     !it.isCompleted
                                 },
 
@@ -555,7 +539,6 @@ fun TasksScreen(
                         items = tasksForDate,
 
                         key = { task ->
-
                             task.id
                         }
 
@@ -582,7 +565,6 @@ fun TasksScreen(
                              */
 
                             onEditClick = {
-
                                 onEditTask(task)
                             },
 
@@ -591,15 +573,11 @@ fun TasksScreen(
                              */
 
                             onDeleteClick = {
-
                                 taskToDelete = task
                             },
 
                             /*
-                             * NUEVO: ABRIR DETALLES
-                             *
-                             * Se activa cuando MainActivity
-                             * proporciona la navegación.
+                             * ABRIR DETALLES
                              */
 
                             onTaskClick =
@@ -623,19 +601,16 @@ fun TasksScreen(
         AlertDialog(
 
             onDismissRequest = {
-
                 taskToDelete = null
             },
 
             title = {
-
                 Text("Eliminar tarea")
             },
 
             text = {
 
                 Text(
-
                     "¿Quieres eliminar \"${task.title}\"? " +
                             "También se eliminarán sus notas. " +
                             "Esta acción no se puede deshacer."
@@ -656,9 +631,7 @@ fun TasksScreen(
                 ) {
 
                     Text(
-
                         text = "Eliminar",
-
                         color = colors.error
                     )
                 }
@@ -669,7 +642,6 @@ fun TasksScreen(
                 TextButton(
 
                     onClick = {
-
                         taskToDelete = null
                     }
 
@@ -781,9 +753,7 @@ private fun TasksSummaryCard(
         shape = RoundedCornerShape(20.dp),
 
         colors = CardDefaults.cardColors(
-
             containerColor = backgroundColor,
-
             contentColor = contentColor
         )
 
@@ -799,29 +769,21 @@ private fun TasksSummaryCard(
         ) {
 
             Text(
-
                 text = symbol,
-
                 style =
                     MaterialTheme.typography.headlineSmall,
-
                 fontWeight = FontWeight.Bold
             )
 
             Text(
-
                 text = count.toString(),
-
                 style =
                     MaterialTheme.typography.headlineLarge,
-
                 fontWeight = FontWeight.Bold
             )
 
             Text(
-
                 text = title,
-
                 style =
                     MaterialTheme.typography.titleSmall
             )
@@ -848,7 +810,6 @@ private fun TaskDateHeader(
         DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
     val isOverdue =
-
         date.isBefore(today) && pendingCount > 0
 
     val sectionTitle = when {
@@ -1014,7 +975,6 @@ private fun TasksEmptyState(
         shape = RoundedCornerShape(20.dp),
 
         colors = CardDefaults.cardColors(
-
             containerColor = colors.surfaceVariant
         )
 
@@ -1078,9 +1038,7 @@ private fun TasksEmptyState(
             if (hasTasks) {
 
                 TextButton(
-
                     onClick = onClearFilters
-
                 ) {
 
                     Text("Ver todas las tareas")
@@ -1089,9 +1047,7 @@ private fun TasksEmptyState(
             } else {
 
                 TextButton(
-
                     onClick = onAddTaskClick
-
                 ) {
 
                     Text("Crear mi primera tarea")
