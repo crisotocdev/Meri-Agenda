@@ -31,15 +31,25 @@ data class Task(
     val id: Long = 0,
 
     val title: String,
+
     val category: TaskCategory,
+
     val dueDate: LocalDate,
+
     val dueTime: LocalTime? = null,
+
     val priority: TaskPriority = TaskPriority.NORMAL,
+
     val isCompleted: Boolean = false,
 
     @ColumnInfo(defaultValue = "'NINGUNA'")
     val recurrence: TaskRecurrence = TaskRecurrence.NINGUNA,
 
     @ColumnInfo(defaultValue = "0")
-    val nextOccurrenceGenerated: Boolean = false
+    val nextOccurrenceGenerated: Boolean = false,
+
+    // NOTAS ADICIONALES DE LA TAREA
+
+    @ColumnInfo(defaultValue = "''")
+    val notes: String = ""
 )

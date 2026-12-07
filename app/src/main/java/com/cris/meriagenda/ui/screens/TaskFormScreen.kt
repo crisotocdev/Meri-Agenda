@@ -67,7 +67,11 @@ import java.time.format.DateTimeFormatter
  * MERI AGENDA
  *
  * Formulario compartido para crear y editar tareas.
+ *
+ * Incluye notas adicionales.
  */
+
+private const val MAX_NOTES_LENGTH = 10_000
 
 @Composable
 internal fun TaskFormScreen(
@@ -98,6 +102,17 @@ internal fun TaskFormScreen(
     var title by rememberSaveable(formKey) {
         mutableStateOf(task?.title ?: "")
     }
+
+    /*
+     * NUEVO ESTADO: NOTAS ADICIONALES
+     */
+
+    var notes by rememberSaveable(formKey) {
+        mutableStateOf(task?.notes ?: "")
+    }
+
+    val notesTooLong =
+        notes.length > MAX_NOTES_LENGTH
 
     var category by rememberSaveable(formKey) {
         mutableStateOf(
@@ -245,8 +260,7 @@ internal fun TaskFormScreen(
 
                 Text(
                     text = "⚠",
-                    style =
-                        MaterialTheme.typography.headlineLarge,
+                    style = MaterialTheme.typography.headlineLarge,
                     color = colors.error
                 )
             },
@@ -268,12 +282,10 @@ internal fun TaskFormScreen(
             confirmButton = {
 
                 TextButton(
-
                     onClick = {
                         showPastReminderWarning = false
                     }
                 ) {
-
                     Text("Entendido")
                 }
             }
@@ -304,9 +316,7 @@ internal fun TaskFormScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(
-                        rememberScrollState()
-                    )
+                    .verticalScroll(rememberScrollState())
                     .padding(
                         horizontal = 20.dp,
                         vertical = 12.dp
@@ -321,7 +331,6 @@ internal fun TaskFormScreen(
                  */
 
                 Column(
-
                     verticalArrangement =
                         Arrangement.spacedBy(4.dp)
                 ) {
@@ -333,7 +342,6 @@ internal fun TaskFormScreen(
                     }
 
                     Text(
-
                         text = if (isEditing) {
                             "Editar tarea"
                         } else {
@@ -347,7 +355,6 @@ internal fun TaskFormScreen(
                     )
 
                     Text(
-
                         text = if (isEditing) {
                             "Actualiza tus compromisos."
                         } else {
@@ -385,9 +392,7 @@ internal fun TaskFormScreen(
                         modifier = Modifier.fillMaxWidth(),
 
                         placeholder = {
-                            Text(
-                                "Ej. Preparar sesión de Matemática"
-                            )
+                            Text("Ej. Preparar sesión de Matemática")
                         },
 
                         label = {
@@ -406,11 +411,119 @@ internal fun TaskFormScreen(
                 }
 
                 /*
+                 * NUEVA SECCIÓN: NOTAS ADICIONALES
+                 */
+
+                Column(
+                    verticalArrangement =
+                        Arrangement.spacedBy(8.dp)
+                ) {
+
+                    Row(
+
+                        modifier = Modifier.fillMaxWidth(),
+
+                        verticalAlignment =
+                            Alignment.CenterVertically,
+
+                        horizontalArrangement =
+                            Arrangement.SpaceBetween
+                    ) {
+
+                        TaskFormSectionTitle(
+                            text = "Notas adicionales"
+                        )
+
+                        Text(
+                            text = "Opcional",
+                            style =
+                                MaterialTheme.typography.labelMedium,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
+
+                    OutlinedTextField(
+
+                        value = notes,
+
+                        onValueChange = {
+                            notes = it
+                        },
+
+                        modifier = Modifier.fillMaxWidth(),
+
+                        label = {
+                            Text("Comentarios e instrucciones")
+                        },
+
+                        placeholder = {
+                            Text(
+                                "Escribe detalles, materiales, " +
+                                        "instrucciones o cosas que " +
+                                        "necesites recordar..."
+                            )
+                        },
+
+                        minLines = 4,
+
+                        maxLines = 8,
+
+                        singleLine = false,
+
+                        isError = notesTooLong,
+
+                        shape = RoundedCornerShape(16.dp),
+
+                        textStyle =
+                            MaterialTheme.typography.bodyMedium,
+
+                        supportingText = {
+
+                            Text(
+
+                                text = if (notesTooLong) {
+
+                                    "Superaste el límite de caracteres. " +
+                                            "${notes.length}/$MAX_NOTES_LENGTH"
+
+                                } else {
+
+                                    "${notes.length}/$MAX_NOTES_LENGTH"
+                                },
+
+                                modifier = Modifier.fillMaxWidth(),
+
+                                textAlign = TextAlign.End,
+
+                                style =
+                                    MaterialTheme.typography.bodySmall,
+
+                                color = if (notesTooLong) {
+                                    colors.error
+                                } else {
+                                    colors.onSurfaceVariant
+                                }
+                            )
+                        }
+                    )
+
+                    Text(
+
+                        text = "Agrega toda la información que " +
+                                "necesites para realizar esta tarea.",
+
+                        style =
+                            MaterialTheme.typography.bodySmall,
+
+                        color = colors.onSurfaceVariant
+                    )
+                }
+
+                /*
                  * CATEGORÍAS
                  */
 
                 Column(
-
                     verticalArrangement =
                         Arrangement.spacedBy(10.dp)
                 ) {
@@ -478,7 +591,6 @@ internal fun TaskFormScreen(
                  */
 
                 Column(
-
                     verticalArrangement =
                         Arrangement.spacedBy(10.dp)
                 ) {
@@ -517,7 +629,6 @@ internal fun TaskFormScreen(
 
                             Text(
                                 text = "Fecha de la tarea",
-
                                 style =
                                     MaterialTheme.typography.titleMedium
                             )
@@ -527,6 +638,7 @@ internal fun TaskFormScreen(
                                 onClick = {
 
                                     DatePickerDialog(
+
                                         context,
 
                                         { _, year, month, day ->
@@ -551,25 +663,18 @@ internal fun TaskFormScreen(
                                 modifier = Modifier.fillMaxWidth(),
 
                                 shape = RoundedCornerShape(12.dp)
+
                             ) {
 
                                 Text(
+                                    text = if (dueDate == LocalDate.now()) {
 
-                                    text =
-                                        if (dueDate == LocalDate.now()) {
+                                        "Hoy · ${dueDate.format(dateFormatter)}"
 
-                                            "Hoy · ${
-                                                dueDate.format(
-                                                    dateFormatter
-                                                )
-                                            }"
+                                    } else {
 
-                                        } else {
-
-                                            dueDate.format(
-                                                dateFormatter
-                                            )
-                                        }
+                                        dueDate.format(dateFormatter)
+                                    }
                                 )
                             }
 
@@ -583,9 +688,7 @@ internal fun TaskFormScreen(
                              */
 
                             Text(
-
                                 text = "Hora del recordatorio",
-
                                 style =
                                     MaterialTheme.typography.titleMedium
                             )
@@ -598,6 +701,7 @@ internal fun TaskFormScreen(
                                         dueTime ?: LocalTime.now()
 
                                     TimePickerDialog(
+
                                         context,
 
                                         { _, hour, minute ->
@@ -621,10 +725,10 @@ internal fun TaskFormScreen(
                                 modifier = Modifier.fillMaxWidth(),
 
                                 shape = RoundedCornerShape(12.dp)
+
                             ) {
 
                                 Text(
-
                                     text = dueTime?.format(
                                         timeFormatter
                                     ) ?: "Seleccionar hora"
@@ -645,8 +749,8 @@ internal fun TaskFormScreen(
 
                                     modifier =
                                         Modifier.align(Alignment.End)
-                                ) {
 
+                                ) {
                                     Text("Quitar hora")
                                 }
                             }
@@ -701,7 +805,6 @@ internal fun TaskFormScreen(
                  */
 
                 Column(
-
                     verticalArrangement =
                         Arrangement.spacedBy(10.dp)
                 ) {
@@ -869,6 +972,7 @@ internal fun TaskFormScreen(
                 color = colors.surface,
 
                 tonalElevation = 0.dp
+
             ) {
 
                 Column(
@@ -896,6 +1000,21 @@ internal fun TaskFormScreen(
                         )
                     }
 
+                    if (notesTooLong) {
+
+                        Text(
+
+                            text =
+                                "Reduce las notas a un máximo de " +
+                                        "$MAX_NOTES_LENGTH caracteres.",
+
+                            style =
+                                MaterialTheme.typography.bodySmall,
+
+                            color = colors.error
+                        )
+                    }
+
                     Button(
 
                         onClick = {
@@ -907,12 +1026,20 @@ internal fun TaskFormScreen(
                             val taskToSave = if (task != null) {
 
                                 task.copy(
+
                                     title = title.trim(),
+
                                     category = category,
+
                                     dueDate = dueDate,
+
                                     dueTime = dueTime,
+
                                     priority = priority,
-                                    recurrence = recurrence
+
+                                    recurrence = recurrence,
+
+                                    notes = notes
                                 )
 
                             } else {
@@ -922,12 +1049,20 @@ internal fun TaskFormScreen(
                                  */
 
                                 Task(
+
                                     title = title.trim(),
+
                                     category = category,
+
                                     dueDate = dueDate,
+
                                     dueTime = dueTime,
+
                                     priority = priority,
-                                    recurrence = recurrence
+
+                                    recurrence = recurrence,
+
+                                    notes = notes
                                 )
                             }
 
@@ -938,9 +1073,11 @@ internal fun TaskFormScreen(
                             .fillMaxWidth()
                             .heightIn(min = 54.dp),
 
-                        enabled = title.isNotBlank(),
+                        enabled =
+                            title.isNotBlank() && !notesTooLong,
 
                         shape = RoundedCornerShape(16.dp)
+
                     ) {
 
                         Text(
