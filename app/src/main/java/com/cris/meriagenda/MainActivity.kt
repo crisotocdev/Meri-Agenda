@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -71,9 +72,27 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /*
+     * INICIO DE MERI AGENDA
+     */
+
     override fun onCreate(savedInstanceState: Bundle?) {
 
+        /*
+         * SPLASH SCREEN PERSONALIZADA
+         *
+         * Meri y Cris ranita.
+         *
+         * Debe instalarse antes de super.onCreate().
+         */
+
+        installSplashScreen()
+
         super.onCreate(savedInstanceState)
+
+        /*
+         * COMPROBAR ACCESO RÁPIDO DESDE EL WIDGET
+         */
 
         if (savedInstanceState == null) {
 
@@ -81,23 +100,31 @@ class MainActivity : ComponentActivity() {
                 intent?.action == ACTION_QUICK_ADD
         }
 
+        /*
+         * INICIALIZAR NOTIFICACIONES
+         */
+
         NotificationHelper.createNotificationChannel(this)
 
         enableEdgeToEdge()
+
+        /*
+         * CONTENIDO PRINCIPAL
+         */
 
         setContent {
 
             /*
              * PERSONALIZACIÓN DE LA APLICACIÓN
-             *
-             * Leer y observar las preferencias de apariencia.
              */
 
             val appSettingsFlow = remember {
+
                 AppThemePreferences.observe(applicationContext)
             }
 
             val initialAppSettings = remember {
+
                 AppThemePreferences.read(applicationContext)
             }
 
@@ -157,7 +184,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                 /*
-                 * NAVEGACIÓN
+                 * CONTROLADOR DE NAVEGACIÓN
                  */
 
                 val navController =
@@ -225,6 +252,7 @@ class MainActivity : ComponentActivity() {
                                     navController.navigate(route) {
 
                                         popUpTo("today") {
+
                                             saveState = true
                                         }
 
@@ -277,9 +305,7 @@ class MainActivity : ComponentActivity() {
 
                                     onViewTasksClick = {
 
-                                        navController.navigate(
-                                            "tasks"
-                                        ) {
+                                        navController.navigate("tasks") {
 
                                             launchSingleTop = true
                                         }
@@ -373,7 +399,7 @@ class MainActivity : ComponentActivity() {
                             }
 
                             /*
-                             * CREAR TAREA
+                             * CREAR NUEVA TAREA
                              */
 
                             composable(
@@ -426,6 +452,10 @@ class MainActivity : ComponentActivity() {
 
                                         coroutineScope.launch {
 
+                                            /*
+                                             * GUARDAR TAREA EN ROOM
+                                             */
+
                                             val newTaskId =
                                                 database
                                                     .taskDao()
@@ -435,6 +465,10 @@ class MainActivity : ComponentActivity() {
                                                 task.copy(
                                                     id = newTaskId
                                                 )
+
+                                            /*
+                                             * PROGRAMAR RECORDATORIO
+                                             */
 
                                             ReminderScheduler.scheduleReminder(
                                                 applicationContext,
@@ -490,11 +524,19 @@ class MainActivity : ComponentActivity() {
 
                                             coroutineScope.launch {
 
+                                                /*
+                                                 * ACTUALIZAR ROOM
+                                                 */
+
                                                 database
                                                     .taskDao()
                                                     .updateTask(
                                                         updatedTask
                                                     )
+
+                                                /*
+                                                 * ACTUALIZAR RECORDATORIO
+                                                 */
 
                                                 ReminderScheduler.scheduleReminder(
                                                     applicationContext,

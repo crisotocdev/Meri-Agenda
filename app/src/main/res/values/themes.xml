@@ -1,5 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.MeriAgenda" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- TEMA PRINCIPAL DE MERI AGENDA -->
+
+    <style
+        name="Theme.MeriAgenda"
+        parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- TEMA DE LA SPLASH SCREEN -->
+
+    <style
+        name="Theme.MeriAgenda.Splash"
+        parent="Theme.SplashScreen">
+
+        <!-- FONDO LAVANDA PASTEL -->
+
+        <item name="windowSplashScreenBackground">
+            #F4EAFB
+        </item>
+
+        <!-- IMAGEN DE MERI Y CRIS -->
+
+        <item name="windowSplashScreenAnimatedIcon">
+            @drawable/meri_splash_icon
+        </item>
+
+        <!-- REGRESAR AL TEMA PRINCIPAL -->
+
+        <item name="postSplashScreenTheme">
+            @style/Theme.MeriAgenda
+        </item>
+
+    </style>
+
 </resources>
