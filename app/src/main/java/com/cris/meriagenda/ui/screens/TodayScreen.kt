@@ -3,6 +3,7 @@ package com.cris.meriagenda.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextAlign
@@ -67,6 +69,9 @@ import kotlin.math.roundToInt
 /*
  * MERI AGENDA
  * PANTALLA PRINCIPAL: HOY
+ *
+ * Incluye acceso a detalles de tareas
+ * e indicadores de notas adicionales.
  */
 
 @Composable
@@ -74,7 +79,8 @@ fun TodayScreen(
     tasks: List<Task>,
     onAddTaskClick: () -> Unit,
     onViewTasksClick: () -> Unit,
-    onTaskChecked: (Task, Boolean) -> Unit
+    onTaskChecked: (Task, Boolean) -> Unit,
+    onTaskClick: ((Task) -> Unit)? = null
 ) {
 
     val colors = MaterialTheme.colorScheme
@@ -114,6 +120,7 @@ fun TodayScreen(
      */
 
     Scaffold(
+
         containerColor = colors.background,
 
         contentWindowInsets = WindowInsets(
@@ -137,6 +144,7 @@ fun TodayScreen(
     ) { innerPadding ->
 
         LazyColumn(
+
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
@@ -148,7 +156,8 @@ fun TodayScreen(
                 bottom = 100.dp
             ),
 
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement =
+                Arrangement.spacedBy(14.dp)
         ) {
 
             /*
@@ -228,10 +237,15 @@ fun TodayScreen(
                 ) { task ->
 
                     TaskCard(
+
                         task = task,
 
                         onCheckedChange = { checked ->
                             onTaskChecked(task, checked)
+                        },
+
+                        onTaskClick = onTaskClick?.let { callback ->
+                            { callback(task) }
                         }
                     )
                 }
@@ -262,10 +276,15 @@ fun TodayScreen(
                 ) { task ->
 
                     TaskCard(
+
                         task = task,
 
                         onCheckedChange = { checked ->
                             onTaskChecked(task, checked)
+                        },
+
+                        onTaskClick = onTaskClick?.let { callback ->
+                            { callback(task) }
                         }
                     )
                 }
@@ -299,6 +318,7 @@ private fun TodayHeader() {
         }
 
     Row(
+
         modifier = Modifier.fillMaxWidth(),
 
         verticalAlignment = Alignment.CenterVertically,
@@ -308,10 +328,10 @@ private fun TodayHeader() {
 
         /*
          * TEXTOS DEL ENCABEZADO
-         * Lado izquierdo
          */
 
         Column(
+
             modifier = Modifier.weight(1f),
 
             verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -338,10 +358,10 @@ private fun TodayHeader() {
 
         /*
          * MY MELODY CON SU AGENDA
-         * Lado derecho
          */
 
         Image(
+
             painter = painterResource(
                 id = R.drawable.meri_melody_agenda
             ),
@@ -386,6 +406,7 @@ private fun DailyProgressCard(
     }
 
     Card(
+
         modifier = Modifier.fillMaxWidth(),
 
         shape = RoundedCornerShape(24.dp),
@@ -394,9 +415,11 @@ private fun DailyProgressCard(
             containerColor = colors.primaryContainer,
             contentColor = colors.onPrimaryContainer
         )
+
     ) {
 
         Column(
+
             modifier = Modifier.padding(20.dp),
 
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -408,6 +431,7 @@ private fun DailyProgressCard(
             )
 
             Row(
+
                 modifier = Modifier.fillMaxWidth(),
 
                 verticalAlignment = Alignment.CenterVertically
@@ -415,11 +439,8 @@ private fun DailyProgressCard(
 
                 Text(
                     text = "$percentage%",
-
                     modifier = Modifier.weight(1f),
-
                     style = MaterialTheme.typography.displayMedium,
-
                     fontWeight = FontWeight.Bold
                 )
 
@@ -429,19 +450,18 @@ private fun DailyProgressCard(
 
                     Text(
                         text = "$completedCount de $totalTasks",
-
                         style = MaterialTheme.typography.titleMedium
                     )
 
                     Text(
                         text = "Tareas completadas",
-
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
             }
 
             LinearProgressIndicator(
+
                 progress = { progress },
 
                 modifier = Modifier
@@ -458,7 +478,6 @@ private fun DailyProgressCard(
 
             Text(
                 text = message,
-
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -479,6 +498,7 @@ private fun CategorySummary(
         MaterialTheme.colorScheme.background.luminance() < 0.5f
 
     Row(
+
         modifier = Modifier.fillMaxWidth(),
 
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -489,6 +509,7 @@ private fun CategorySummary(
          */
 
         CategorySummaryCard(
+
             modifier = Modifier.weight(1f),
 
             title = "Colegio",
@@ -515,6 +536,7 @@ private fun CategorySummary(
          */
 
         CategorySummaryCard(
+
             modifier = Modifier.weight(1f),
 
             title = "Universidad",
@@ -553,6 +575,7 @@ private fun CategorySummaryCard(
 ) {
 
     Card(
+
         modifier = modifier,
 
         shape = RoundedCornerShape(20.dp),
@@ -561,9 +584,11 @@ private fun CategorySummaryCard(
             containerColor = backgroundColor,
             contentColor = contentColor
         )
+
     ) {
 
         Column(
+
             modifier = Modifier.padding(16.dp),
 
             verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -571,21 +596,17 @@ private fun CategorySummaryCard(
 
             Text(
                 text = icon,
-
                 style = MaterialTheme.typography.headlineSmall
             )
 
             Text(
                 text = count.toString(),
-
                 style = MaterialTheme.typography.headlineLarge,
-
                 fontWeight = FontWeight.Bold
             )
 
             Text(
                 text = title,
-
                 style = MaterialTheme.typography.titleMedium
             )
 
@@ -595,7 +616,6 @@ private fun CategorySummaryCard(
                 } else {
                     "Pendientes"
                 },
-
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -614,6 +634,7 @@ private fun EmptyTasksCard(
     val colors = MaterialTheme.colorScheme
 
     Card(
+
         modifier = Modifier.fillMaxWidth(),
 
         shape = RoundedCornerShape(20.dp),
@@ -621,9 +642,11 @@ private fun EmptyTasksCard(
         colors = CardDefaults.cardColors(
             containerColor = colors.surfaceVariant
         )
+
     ) {
 
         Column(
+
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(24.dp),
@@ -639,7 +662,6 @@ private fun EmptyTasksCard(
                 } else {
                     "🌷"
                 },
-
                 style = MaterialTheme.typography.displaySmall
             )
 
@@ -649,9 +671,7 @@ private fun EmptyTasksCard(
                 } else {
                     "Un día tranquilo"
                 },
-
                 style = MaterialTheme.typography.titleMedium,
-
                 color = colors.onSurface
             )
 
@@ -661,11 +681,8 @@ private fun EmptyTasksCard(
                 } else {
                     "No tienes tareas pendientes para hoy."
                 },
-
                 style = MaterialTheme.typography.bodyMedium,
-
                 color = colors.onSurfaceVariant,
-
                 textAlign = TextAlign.Center
             )
         }
@@ -676,7 +693,14 @@ private fun EmptyTasksCard(
  * TARJETA REUTILIZABLE DE TAREAS
  *
  * Utilizada por Hoy, Tareas y Calendario.
- * Conservamos sus parámetros originales.
+ *
+ * Incluye:
+ * - Checkbox independiente.
+ * - Indicadores de prioridad.
+ * - Indicadores de recurrencia.
+ * - Indicador de notas adicionales.
+ * - Acceso opcional a detalles.
+ * - Botones opcionales de edición y eliminación.
  */
 
 @Composable
@@ -684,17 +708,28 @@ fun TaskCard(
     task: Task,
     onCheckedChange: (Boolean) -> Unit,
     onEditClick: (() -> Unit)? = null,
-    onDeleteClick: (() -> Unit)? = null
+    onDeleteClick: (() -> Unit)? = null,
+    onTaskClick: (() -> Unit)? = null
 ) {
 
     val colors = MaterialTheme.colorScheme
 
-    val isDark = colors.background.luminance() < 0.5f
+    val isDark =
+        colors.background.luminance() < 0.5f
 
-    val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+    val timeFormatter =
+        DateTimeFormatter.ofPattern("HH:mm")
 
-    val timeText = task.dueTime?.format(timeFormatter)
-        ?: "Sin hora"
+    val timeText =
+        task.dueTime?.format(timeFormatter)
+            ?: "Sin hora"
+
+    /*
+     * DETECTAR NOTAS ADICIONALES
+     */
+
+    val hasNotes =
+        task.notes.isNotBlank()
 
     /*
      * NOMBRE DE LA CATEGORÍA
@@ -766,11 +801,35 @@ fun TaskCard(
     }
 
     /*
+     * MODIFICADOR PARA ABRIR DETALLES
+     *
+     * Solo se activa cuando la pantalla
+     * proporciona una acción de navegación.
+     */
+
+    val taskClickModifier = if (onTaskClick != null) {
+
+        Modifier.clickable(
+            role = Role.Button,
+            onClickLabel = "Ver detalles",
+            onClick = onTaskClick
+        )
+
+    } else {
+
+        Modifier
+    }
+
+    /*
      * CONTENEDOR DE LA TARJETA
      */
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .then(taskClickModifier),
 
         shape = RoundedCornerShape(16.dp),
 
@@ -787,7 +846,6 @@ fun TaskCard(
 
         border = BorderStroke(
             width = 1.dp,
-
             color = colors.outline.copy(
                 alpha = 0.25f
             )
@@ -796,9 +854,11 @@ fun TaskCard(
         elevation = CardDefaults.cardElevation(
             defaultElevation = 1.dp
         )
+
     ) {
 
         Row(
+
             modifier = Modifier
                 .fillMaxWidth()
                 .height(IntrinsicSize.Min)
@@ -809,6 +869,7 @@ fun TaskCard(
              */
 
             Box(
+
                 modifier = Modifier
                     .width(5.dp)
                     .fillMaxHeight()
@@ -820,6 +881,7 @@ fun TaskCard(
              */
 
             Column(
+
                 modifier = Modifier
                     .weight(1f)
                     .padding(
@@ -830,18 +892,23 @@ fun TaskCard(
             ) {
 
                 Row(
+
                     modifier = Modifier.fillMaxWidth(),
 
                     verticalAlignment = Alignment.CenterVertically,
 
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement =
+                        Arrangement.spacedBy(8.dp)
                 ) {
 
                     /*
-                     * CHECKBOX PARA COMPLETAR TAREAS
+                     * CHECKBOX INDEPENDIENTE
+                     *
+                     * Completar no debe abrir los detalles.
                      */
 
                     Checkbox(
+
                         checked = task.isCompleted,
 
                         onCheckedChange = onCheckedChange
@@ -852,9 +919,11 @@ fun TaskCard(
                      */
 
                     Column(
+
                         modifier = Modifier.weight(1f),
 
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement =
+                            Arrangement.spacedBy(4.dp)
                     ) {
 
                         /*
@@ -862,9 +931,11 @@ fun TaskCard(
                          */
 
                         Text(
+
                             text = task.title,
 
-                            style = MaterialTheme.typography.titleMedium,
+                            style =
+                                MaterialTheme.typography.titleMedium,
 
                             color = if (task.isCompleted) {
                                 colors.onSurfaceVariant
@@ -872,11 +943,12 @@ fun TaskCard(
                                 colors.onSurface
                             },
 
-                            textDecoration = if (task.isCompleted) {
-                                TextDecoration.LineThrough
-                            } else {
-                                TextDecoration.None
-                            }
+                            textDecoration =
+                                if (task.isCompleted) {
+                                    TextDecoration.LineThrough
+                                } else {
+                                    TextDecoration.None
+                                }
                         )
 
                         /*
@@ -884,9 +956,11 @@ fun TaskCard(
                          */
 
                         Text(
+
                             text = "$categoryText · $timeText",
 
-                            style = MaterialTheme.typography.bodySmall,
+                            style =
+                                MaterialTheme.typography.bodySmall,
 
                             color = colors.onSurfaceVariant
                         )
@@ -896,6 +970,7 @@ fun TaskCard(
                          */
 
                         Surface(
+
                             shape = RoundedCornerShape(8.dp),
 
                             color = accentColor.copy(
@@ -904,6 +979,7 @@ fun TaskCard(
                         ) {
 
                             Text(
+
                                 text = if (task.isCompleted) {
                                     "Completada"
                                 } else {
@@ -915,7 +991,8 @@ fun TaskCard(
                                     vertical = 4.dp
                                 ),
 
-                                style = MaterialTheme.typography.labelSmall,
+                                style =
+                                    MaterialTheme.typography.labelSmall,
 
                                 color = if (task.isCompleted) {
                                     colors.onSurfaceVariant
@@ -934,6 +1011,7 @@ fun TaskCard(
                         ) {
 
                             Text(
+
                                 text = when (task.recurrence) {
 
                                     TaskRecurrence.DIARIA ->
@@ -949,7 +1027,48 @@ fun TaskCard(
                                         ""
                                 },
 
-                                style = MaterialTheme.typography.labelMedium,
+                                style =
+                                    MaterialTheme.typography.labelMedium,
+
+                                color = colors.primary
+                            )
+                        }
+
+                        /*
+                         * NUEVO: INDICADORES DE CONTENIDO
+                         */
+
+                        if (hasNotes) {
+
+                            Spacer(
+                                modifier = Modifier.height(2.dp)
+                            )
+
+                            TaskContentIndicator(
+                                symbol = "▤",
+                                label = "Contiene notas"
+                            )
+                        }
+
+                        /*
+                         * Aquí incorporaremos posteriormente
+                         * el indicador de grabaciones de voz.
+                         */
+
+                        /*
+                         * NUEVO: ACCESO A DETALLES
+                         */
+
+                        if (onTaskClick != null) {
+
+                            Text(
+
+                                text = "Ver detalles →",
+
+                                style =
+                                    MaterialTheme.typography.labelMedium,
+
+                                fontWeight = FontWeight.Medium,
 
                                 color = colors.primary
                             )
@@ -967,6 +1086,7 @@ fun TaskCard(
                 ) {
 
                     Row(
+
                         modifier = Modifier.fillMaxWidth(),
 
                         horizontalArrangement = Arrangement.End
@@ -990,7 +1110,6 @@ fun TaskCard(
 
                                 Text(
                                     text = "Eliminar",
-
                                     color = colors.error
                                 )
                             }
@@ -998,6 +1117,56 @@ fun TaskCard(
                     }
                 }
             }
+        }
+    }
+}
+
+/*
+ * INDICADOR REUTILIZABLE DE CONTENIDO
+ *
+ * Actualmente utilizado para notas escritas.
+ * Podrá reutilizarse para grabaciones de voz.
+ */
+
+@Composable
+private fun TaskContentIndicator(
+    symbol: String,
+    label: String
+) {
+
+    val colors = MaterialTheme.colorScheme
+
+    Surface(
+
+        shape = RoundedCornerShape(8.dp),
+
+        color = colors.secondaryContainer,
+
+        contentColor = colors.onSecondaryContainer
+    ) {
+
+        Row(
+
+            modifier = Modifier.padding(
+                horizontal = 8.dp,
+                vertical = 4.dp
+            ),
+
+            verticalAlignment = Alignment.CenterVertically,
+
+            horizontalArrangement =
+                Arrangement.spacedBy(5.dp)
+        ) {
+
+            Text(
+                text = symbol,
+                style = MaterialTheme.typography.labelMedium
+            )
+
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall
+            )
         }
     }
 }
