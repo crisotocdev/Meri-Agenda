@@ -8,16 +8,22 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.cris.meriagenda.data.model.Task
+import com.cris.meriagenda.data.model.VoiceNote
 
 @Database(
-    entities = [Task::class],
-    version = 4,
+    entities = [
+        Task::class,
+        VoiceNote::class
+    ],
+    version = 5,
     exportSchema = false
 )
 @TypeConverters(TaskConverters::class)
 abstract class TaskDatabase : RoomDatabase() {
 
     abstract fun taskDao(): TaskDao
+
+    abstract fun voiceNoteDao(): VoiceNoteDao
 
     companion object {
 
@@ -29,7 +35,9 @@ abstract class TaskDatabase : RoomDatabase() {
 
         private val MIGRATION_1_2 = object : Migration(1, 2) {
 
-            override fun migrate(db: SupportSQLiteDatabase) {
+            override fun migrate(
+                db: SupportSQLiteDatabase
+            ) {
 
                 db.execSQL(
                     "ALTER TABLE tasks ADD COLUMN recurrence " +
@@ -46,11 +54,14 @@ abstract class TaskDatabase : RoomDatabase() {
 
         private val MIGRATION_2_3 = object : Migration(2, 3) {
 
-            override fun migrate(db: SupportSQLiteDatabase) {
+            override fun migrate(
+                db: SupportSQLiteDatabase
+            ) {
 
                 db.execSQL(
                     "ALTER TABLE tasks ADD COLUMN " +
-                            "nextOccurrenceGenerated INTEGER NOT NULL DEFAULT 0"
+                            "nextOccurrenceGenerated " +
+                            "INTEGER NOT NULL DEFAULT 0"
                 )
             }
         }
@@ -58,17 +69,77 @@ abstract class TaskDatabase : RoomDatabase() {
         /*
          * MIGRACIÓN 3 -> 4
          *
-         * Incorporación de notas adicionales.
-         * Conserva todas las tareas existentes.
+         * Incorporación de notas escritas.
          */
 
         private val MIGRATION_3_4 = object : Migration(3, 4) {
 
-            override fun migrate(db: SupportSQLiteDatabase) {
+            override fun migrate(
+                db: SupportSQLiteDatabase
+            ) {
 
                 db.execSQL(
                     "ALTER TABLE tasks ADD COLUMN " +
                             "notes TEXT NOT NULL DEFAULT ''"
+                )
+            }
+        }
+
+        /*
+         * MIGRACIÓN 4 -> 5
+         *
+         * Incorporación de notas de voz.
+         */
+
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+
+            override fun migrate(
+                db: SupportSQLiteDatabase
+            ) {
+
+                /*
+                 * CREAR TABLA DE GRABACIONES
+                 */
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS voice_notes (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        taskId INTEGER NOT NULL,
+                        title TEXT NOT NULL,
+                        fileName TEXT NOT NULL,
+                        durationMillis INTEGER NOT NULL,
+                        createdAt INTEGER NOT NULL,
+                        FOREIGN KEY(taskId)
+                            REFERENCES tasks(id)
+                            ON UPDATE NO ACTION
+                            ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+
+                /*
+                 * ÍNDICE DE TAREAS
+                 */
+
+                db.execSQL(
+                    """
+                    CREATE INDEX IF NOT EXISTS
+                    index_voice_notes_taskId
+                    ON voice_notes(taskId)
+                    """.trimIndent()
+                )
+
+                /*
+                 * ÍNDICE ÚNICO DE ARCHIVOS
+                 */
+
+                db.execSQL(
+                    """
+                    CREATE UNIQUE INDEX IF NOT EXISTS
+                    index_voice_notes_fileName
+                    ON voice_notes(fileName)
+                    """.trimIndent()
                 )
             }
         }
@@ -93,7 +164,8 @@ abstract class TaskDatabase : RoomDatabase() {
                 ).addMigrations(
                     MIGRATION_1_2,
                     MIGRATION_2_3,
-                    MIGRATION_3_4
+                    MIGRATION_3_4,
+                    MIGRATION_4_5
                 ).build().also {
 
                     INSTANCE = it
